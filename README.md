@@ -73,6 +73,21 @@ php artisan vendor:publish --tag=zygma-tables-lang     # the translations
 php artisan vendor:publish --tag=zygma-tables-stubs    # the generator stubs
 ```
 
+## Tests
+
+```bash
+composer install
+vendor/bin/phpunit
+```
+
+63 tests that need **no database and no seeded data**: Testbench boots a toy
+Laravel and SQLite runs in memory. Almost none of them execute the query — they
+build a `Builder` and inspect the resulting SQL or `orders` — so a
+`composer install` is enough.
+
+The models they run against live in `tests/Fixtures` and are deliberately bare:
+no traits, no events, nothing that could change the SQL under test.
+
 ## Requirements
 
 PHP 8.5, Laravel 13, Livewire 4, Tailwind 4.
