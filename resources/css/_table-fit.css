@@ -1,0 +1,90 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * La tabla mide siempre lo mismo, y lo único que se desplaza dentro es la
+ * información.
+ *
+ * El problema, medido en `/productos` a 900px de alto: la caja de la tabla
+ * arrancaba en 246px y medía 1617, así que el documento entero llegaba a 2038 y
+ * **el paginador caía en 1879** — fuera de pantalla. Para cambiar de página
+ * había que desplazar la página entera hasta el fondo, y al llegar la barra de
+ * controles ya no se veía.
+ *
+ * **Lo único con tamaño fijo es la card de la tabla.** Todo lo demás —las
+ * migas, la barra, el panel de filtros, los de acciones masivas, el paginador—
+ * va en el flujo normal y desplaza la página cuando hace falta.
+ *
+ * Conviene saber por qué no se reparte una altura de pantalla entre todos con
+ * flexbox, que fue el intento anterior: la tabla era lo único que cedía, y
+ * funcionaba con todo cerrado, pero al abrir dos paneles a la vez el recorte se
+ * repartía entre los hermanos y el de filtros acababa en 2px — el botón
+ * encendido y el panel invisible, así que parecía que no dejaba abrir los dos.
+ * Con la card fija ese reparto no existe: nada se aplasta, y lo que no cabe
+ * empuja la página, que es lo que uno espera al abrir cosas.
+ *
+ * Vive en CSS y no en `<x-zygma-table>` por la misma razón que `.zygma-table-full`:
+ * el motor pinta la estructura y ninguna decisión de alto. Una prop `scroll`
+ * allí metería presentación en el paquete que va a salir a Composer.
+ *
+ * Se aplica envolviendo la tabla en `.zygma-table-fit`.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+/* El div que el motor pone alrededor de la tabla. Aquí ocurre el
+   desplazamiento del cuerpo, y en ningún otro sitio.
+
+   `height` y no `max-height`: la card mide lo mismo con veinticinco filas que
+   con tres, así que el paginador no sube y baja según en qué página estés. Es
+   la misma razón por la que las columnas llevan ancho declarado.
+
+   El descuento sale de medir el chrome de la página con todo cerrado —migas,
+   barra, paginador y los márgenes del layout—: deja el paginador a la vista sin
+   desplazar, y en cuanto se abre un panel la página empieza a desplazarse, que
+   es el comportamiento correcto.
+
+   El `min-height` es para pantallas cortas: por debajo de unos 700px de alto el
+   descuento se comería la tabla entera, y una card de dos filas no es una
+   tabla. A partir de ahí desplaza la página, como todo lo demás.
+
+   Se ajusta por tabla con la variable, sin tocar esta regla:
+
+     <div class="zygma-table-fit" style="--zygma-table-alto: 24rem"> */
+.zygma-table-fit > div {
+    height: var(--zygma-table-alto, calc(100dvh - 23.25rem));
+    min-height: 18rem;
+    overflow-y: auto;
+}
+
+/* La cabecera se queda a la vista mientras el cuerpo corre por debajo. Sin
+   esto, desplazar cien filas deja unas columnas sin título y hay que volver
+   arriba para saber qué se está leyendo.
+
+   El plano es el mismo 4 que en la piel a sangre, y por el mismo motivo: las
+   celdas fijadas del cuerpo valen 2 y su cabecera 5, así que la cabecera normal
+   tiene que quedar entre las dos. La escalera está explicada en
+   `<x-zygma-table>`. */
+.zygma-table-fit thead th {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background-color: var(--ui-panel-alt);
+}
+
+/* La banda de la fila fijada se queda bajo la cabecera al desplazar el cuerpo
+   (LDT-29). Sin esto se iba con las filas: bajabas tres y desaparecía, y con
+   ella la razón de haberla fijado.
+
+   El `top` es el alto real de la cabecera, que publica `<x-zygma-table>` en
+   `--zygma-table-cabecera` y re-mide con un `ResizeObserver`: no es una constante
+   —cambia con la densidad de la piel y cuando un título envuelve— así que
+   escribirlo aquí a mano la dejaría flotando unos píxeles por encima o por
+   debajo según la ventana.
+
+   `sticky` va en las celdas y no en el `<tr>`: en una tabla, la fila no es un
+   contenedor posicionable en todos los navegadores, y la regla se ignora sin
+   avisar. Es lo mismo que ya se hace con `thead th`. */
+.zygma-table-fit tbody[data-banda] td {
+    position: sticky;
+    top: var(--zygma-table-cabecera, 0);
+    z-index: 4;
+    background-color: var(--ui-panel-alt);
+}

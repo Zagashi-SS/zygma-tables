@@ -1,0 +1,69 @@
+<?php
+
+namespace {{ namespace }};
+
+use Zygma\Tables\Column;
+use Zygma\Tables\Concerns\HasTable;
+use App\Traits\Livewire\HasSoftDeletes;
+use {{ model }};
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Livewire\Component;
+use TallStackUi\Traits\Interactions;
+
+class {{ class }} extends Component
+{
+    use HasSoftDeletes, HasTable, Interactions;
+
+
+    protected string $deletePermission = 'eliminar {{ permission }}';
+
+    protected string $restorePermission = 'restaurar {{ permission }}';
+
+    // Sale de `Str::singular()` sobre el nombre del módulo, que acierta en
+    // inglés y no siempre en español: «Ordenes» da «Ordene», y un acento del
+    // plural no llega al singular. El usuario lo lee en el diálogo de borrado,
+    // así que repásalo.
+    protected string $modelLabel = '{{ label }}';
+
+    protected function columns(): array
+    {
+        return [
+{{ columns }}
+        ];
+    }
+
+    protected function filters(): array
+    {
+        // Toda propiedad pública que empiece por `filter` es un filtro; declara
+        // aquí qué le hace a la consulta. Ver docs/tablas/filtros.md.
+        return [];
+    }
+
+    protected function defaultSort(): array
+    {
+        return ['column' => '{{ defaultSort }}', 'direction' => 'asc'];
+    }
+
+    /** La consulta base, aparte para que las variantes de estilo la compartan. */
+    protected function baseQuery(): Builder
+    {
+        return {{ modelClass }}::query();
+    }
+
+    public function render(): Factory|View
+    {
+        // Se resuelve antes de paginar para poder resumirlo: los totales hablan
+        // de todo lo filtrado, no de las filas visibles.
+        $query = $this->applyTable($this->applyStatus($this->baseQuery()));
+
+        $summary = $this->summarize($query);
+
+        return view('{{ view }}', [
+            'headers' => $this->headers(),
+            '{{ variable }}' => $this->paginateTable($query),
+            'summary' => $summary,
+        ]);
+    }
+}

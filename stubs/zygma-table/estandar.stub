@@ -1,0 +1,34 @@
+{{-- Piel «Estándar»: la tabla dentro de la página. --}}
+@php $activeFilters = $this->activeFilterCount(); @endphp
+
+<div x-data="{ showFilters: false }">
+
+    <x-ui.table.toolbar :active="$activeFilters">
+        <x-slot:status>
+            <x-ui.table.status :show="$this->canRestore()" :current="$status" />
+        </x-slot:status>
+
+        <x-slot:sort>
+            <x-ui.table.sort-active :headers="$headers" :show="$this->sortIsCustomized()" />
+        </x-slot:sort>
+    </x-ui.table.toolbar>
+
+    {{-- `zygma-table-fit`: lo único que se desplaza es el cuerpo de la tabla, así
+         que el paginador no hay que ir a buscarlo al fondo de la página. Se
+         quita esta clase y la tabla vuelve a crecer hacia abajo. --}}
+    <div wire:loading.class="opacity-60" class="zygma-table-fit transition-opacity duration-150">
+        <x-zygma-table :headers="$headers" :rows="${{ variable }}" :sort="$sort" :summary="$summary" striped>
+{{ cells }}
+            <x-slot:empty>
+                <x-ui.table.empty :search="$search" :filters="$activeFilters" :status="$status"
+                    title="Aún no hay {{ entity }}">
+                    Explica aquí qué es un registro de este módulo: es el momento en que
+                    alguien se pregunta cómo funciona.
+                </x-ui.table.empty>
+            </x-slot:empty>
+        </x-zygma-table>
+    </div>
+
+    <x-ui.table.footer :rows="${{ variable }}" entity="{{ entity }}" />
+
+</div>

@@ -1,0 +1,43 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * La barra de desplazamiento de la tabla
+ *
+ * El navegador dibuja las barras nativas según `color-scheme`, y este proyecto
+ * no lo declara: el modo oscuro aquí es la clase `.dark`, que cambia colores de
+ * CSS y nada más. Resultado: en oscuro la barra horizontal de la tabla salía
+ * gris claro, metida dentro de un panel oscuro con borde redondeado.
+ *
+ * Se arregla con las propiedades estándar —`scrollbar-width` y
+ * `scrollbar-color`— y no con `::-webkit-scrollbar`: van en Chrome 121+, Firefox
+ * y Safari 18+, y aceptan los mismos tokens que el resto de la tabla, así que la
+ * barra sigue el modo sin duplicar una regla por cada uno.
+ *
+ * La pista transparente y no `--ui-panel`: la barra se apoya sobre el panel de
+ * la tabla, que ya tiene ese color, y pintarlo otra vez deja un canal más claro
+ * cuando la fila de debajo es de las alternas.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+@utility zygma-table-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ui-line-strong) transparent;
+}
+
+/* La última fila cierra por abajo.
+ *
+ * El borde exterior lo pone el contenedor —`.zygma-table-scroll` lleva `border`—,
+ * y eso basta mientras la tabla llene la caja. Cuando no la llena, el filete
+ * del contenedor queda más abajo y la última fila se queda abierta sobre el
+ * hueco: en la piel Cerrada, con altura fija y cinco filas, son 187px de vacío
+ * bajo una fila sin cerrar.
+ *
+ * Va en la fila y no en la tabla porque el pie de totales es un `tfoot` con su
+ * propio filete superior: cerrando la tabla, ese borde caería por debajo de él
+ * y dejaría el total flotando entre dos líneas.
+ *
+ * Cuando la tabla sí llena la caja, este filete cae contra el del contenedor.
+ * Son dos líneas de 1px en el mismo sitio y no se distinguen; la alternativa
+ * era condicionarlo al alto, que CSS no sabe hacer. */
+.zygma-table-scroll tbody tr:last-child {
+    border-bottom: 1px solid var(--ui-line);
+}

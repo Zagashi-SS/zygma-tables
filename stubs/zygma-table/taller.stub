@@ -1,0 +1,38 @@
+{{-- Piel «Taller»: la rejilla con los controles enmarcados. --}}
+@php $activeFilters = $this->activeFilterCount(); @endphp
+
+<div x-data="{ showFilters: false }" class="-m-4 flex flex-col overflow-hidden lg:-m-8"
+    style="height: calc(100vh - 8rem)">
+
+    <x-ui.table-full.header>
+        <x-slot:breadcrumb>{{ Breadcrumbs::render('{{ route }}') }}</x-slot:breadcrumb>
+    </x-ui.table-full.header>
+
+    <x-ui.table-full.toolbar-boxed filters :active="$activeFilters">
+        <x-slot:status>
+            <x-ui.table.status dense :show="$this->canRestore()" :current="$status" />
+        </x-slot:status>
+
+        <x-slot:sort>
+            <x-ui.table-full.sort-active :headers="$headers" :show="$this->sortIsCustomized()" />
+        </x-slot:sort>
+    </x-ui.table-full.toolbar-boxed>
+
+    <x-ui.table-full.filters-inline :active="$activeFilters" />
+
+    <div class="zygma-table-full min-h-0 flex-1 overflow-auto" wire:loading.class="opacity-60"
+        style="transition: opacity 150ms; scrollbar-gutter: stable">
+        <x-zygma-table :headers="$headers" :rows="${{ variable }}" :sort="$sort" :summary="$summary">
+{{ cells }}
+            <x-slot:empty>
+                <x-ui.table.empty :search="$search" :filters="$activeFilters" :status="$status"
+                    title="Aún no hay {{ entity }}">
+                    Explica aquí qué es un registro de este módulo.
+                </x-ui.table.empty>
+            </x-slot:empty>
+        </x-zygma-table>
+    </div>
+
+    <x-ui.table-full.footer :rows="${{ variable }}" entity="{{ entity }}" />
+
+</div>

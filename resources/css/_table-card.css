@@ -1,0 +1,66 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Variante «Cerrada»: la tabla es una franja más de la card.
+ *
+ * El motor envuelve la tabla en una caja con borde y esquinas redondeadas, que
+ * es lo correcto cuando la tabla vive suelta en una página. Aquí sobra: la card
+ * ya pone ese borde, y dejar los dos daba un filete doble y unas esquinas
+ * redondeadas dentro de otras.
+ *
+ * Vive en CSS y no en `<x-zygma-table>` por lo mismo que `.zygma-table-full`: el
+ * motor pinta la estructura y ninguna decisión de aspecto. Cada piel se cambia
+ * sin tocar el paquete que va a salir a Composer.
+ *
+ * Se aplica envolviendo la tabla en `.zygma-table-card`.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+.zygma-table-card > div {
+    border: 0;
+    border-radius: 0;
+
+    /* La card es lo único con tamaño fijo, como en la piel de página: las
+       franjas de arriba —chapas, filtros, paneles de acción— empujan la página
+       al abrirse, y la tabla no cede sitio.
+
+       El descuento es menor que en la piel de página porque aquí el chrome va
+       dentro de la card y no encima: no hay barra ni pie sueltos que descontar,
+       sólo las migas y los márgenes del layout. Medido: con 25.5rem quedaban
+       128px muertos bajo la card, y con 17.5 la card llegaba al borde de la
+       pantalla pero el padding inferior del `<main>` —80px— empujaba la página
+       a desplazarse sin tener nada que enseñar. 22.5rem es el punto donde no
+       sobra hueco ni falta sitio. */
+    height: var(--zygma-table-alto, calc(100dvh - 22.5rem));
+    min-height: 18rem;
+    overflow-y: auto;
+}
+
+/* La cabecera se queda mientras el cuerpo corre por debajo. El plano es el
+   mismo 4 de las otras pieles: las celdas fijadas del cuerpo valen 2 y su
+   cabecera 5, así que la cabecera normal va entre las dos. */
+.zygma-table-card thead th {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background-color: var(--ui-panel-alt);
+}
+
+/* La banda de la fila fijada se queda bajo la cabecera al desplazar el cuerpo
+   (LDT-29). Sin esto se iba con las filas: bajabas tres y desaparecía, y con
+   ella la razón de haberla fijado.
+
+   El `top` es el alto real de la cabecera, que publica `<x-zygma-table>` en
+   `--zygma-table-cabecera` y re-mide con un `ResizeObserver`: no es una constante
+   —cambia con la densidad de la piel y cuando un título envuelve— así que
+   escribirlo aquí a mano la dejaría flotando unos píxeles por encima o por
+   debajo según la ventana.
+
+   `sticky` va en las celdas y no en el `<tr>`: en una tabla, la fila no es un
+   contenedor posicionable en todos los navegadores, y la regla se ignora sin
+   avisar. Es lo mismo que ya se hace con `thead th`. */
+.zygma-table-card tbody[data-banda] td {
+    position: sticky;
+    top: var(--zygma-table-cabecera, 0);
+    z-index: 4;
+    background-color: var(--ui-panel-alt);
+}

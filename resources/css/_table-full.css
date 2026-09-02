@@ -1,0 +1,125 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Variante «full» de tabla: a sangre, cuadriculada, con la cabecera fija.
+ *
+ * Vive en CSS y no en `<x-zygma-table>` a propósito. El motor pinta la estructura
+ * —qué columnas hay, cuál ordena, qué celda sobrescribe la vista— y nada de su
+ * aspecto; una prop `grid` allí obligaría a añadir otra por cada estilo que
+ * probemos. Aquí la piel se cambia sin tocar el paquete que va a salir a
+ * Composer.
+ *
+ * Se aplica envolviendo la tabla en `.zygma-table-full`.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+/* El motor envuelve la tabla en una caja con borde y esquinas redondeadas, que
+   es lo correcto cuando la tabla vive dentro de una página. A sangre sobra: el
+   borde exterior lo ponen las franjas de arriba y de abajo. */
+.zygma-table-full > div {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+}
+
+.zygma-table-full table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+/* La cuadrícula. `:not(:last-child)` deja la última columna sin filete para que
+   no doble el borde del contenedor. */
+.zygma-table-full :is(th, td):not(:last-child) {
+    border-right: 1px solid var(--ui-line);
+}
+
+/* Cabecera fija: la tabla scrollea dentro de su franja, así que sin esto los
+   títulos se pierden a la tercera fila.
+
+   El plano es 4 y no 1 porque aquí se cruzan dos fijados: éste, que pega la
+   cabecera arriba, y el de las columnas fijadas, que las pega a la izquierda.
+   Con 1, las celdas fijadas del cuerpo —que valen 2— pasaban por encima al
+   desplazarse, y la fila de cabecera acababa enseñando un SKU en vez de decir
+   «SKU». La escalera completa está en `<x-zygma-table>`, que es quien pone los
+   otros planos. */
+.zygma-table-full thead th {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background-color: var(--ui-panel-alt);
+    border-bottom: 1px solid var(--ui-line);
+}
+
+/* Densidad: en pantalla completa caben más filas, y el objetivo de esta piel es
+   ver muchas de un vistazo. */
+.zygma-table-full :is(th, td) {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+/* ── El paginador dentro de la franja ────────────────────────────────────────
+ *
+ * En la vista de página el paginador es una barra con borde propio; aquí la
+ * franja ya es esa barra. Sus casillas se vuelven celdas de la rejilla: llenan
+ * los 48px de alto y de ancho, se tocan entre sí y se separan con un filete,
+ * igual que las columnas de la tabla. La página actual pinta su celda entera,
+ * de borde a borde, así que la posición se ve desde el otro lado de la
+ * pantalla sin leer el número.
+ */
+/* El `:not()` se repite abajo por el mismo motivo: estas reglas son para el nav
+   y para el `span` que agrupa los números, nunca para un `span` que ya es una
+   celda. Aplicadas a una celda, su `align-items: stretch` desplazaba el icono
+   de la flecha deshabilitada al borde superior. */
+.zygma-table-full-footer nav[role="navigation"],
+.zygma-table-full-footer
+    nav[role="navigation"]
+    > span:not([aria-hidden]):not([aria-current]) {
+    gap: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    align-items: stretch;
+    height: 100%;
+}
+
+/* Sólo las casillas llevan medida y filete. El `span` que agrupa los números
+   es un contenedor, no una celda: darle el ancho de casilla lo estrangulaba y
+   el paginador se salía de la franja.
+
+   36px de ancho contra 48 de alto: la casilla es un rectángulo en vertical, no
+   un cuadrado. Cuadradas, once casillas se comían medio pie para once dígitos.
+
+   El `:not()` importa: sin él la regla alcanzaba también al icono dentro de una
+   flecha deshabilitada —que es un `span`, no un `button`— y lo estiraba a la
+   celda entera, de 14px a 35. */
+.zygma-table-full-footer
+    nav[role="navigation"]
+    > :is(button, span[aria-hidden], span[aria-current]),
+.zygma-table-full-footer
+    nav[role="navigation"]
+    > span:not([aria-hidden]):not([aria-current])
+    > * {
+    width: 2.25rem;
+    height: 100%;
+    border-radius: 0;
+    border-left: 1px solid var(--ui-line);
+}
+
+/* La banda de la fila fijada se queda bajo la cabecera al desplazar el cuerpo
+   (LDT-29). Sin esto se iba con las filas: bajabas tres y desaparecía, y con
+   ella la razón de haberla fijado.
+
+   El `top` es el alto real de la cabecera, que publica `<x-zygma-table>` en
+   `--zygma-table-cabecera` y re-mide con un `ResizeObserver`: no es una constante
+   —cambia con la densidad de la piel y cuando un título envuelve— así que
+   escribirlo aquí a mano la dejaría flotando unos píxeles por encima o por
+   debajo según la ventana.
+
+   `sticky` va en las celdas y no en el `<tr>`: en una tabla, la fila no es un
+   contenedor posicionable en todos los navegadores, y la regla se ignora sin
+   avisar. Es lo mismo que ya se hace con `thead th`. */
+.zygma-table-full tbody[data-banda] td {
+    position: sticky;
+    top: var(--zygma-table-cabecera, 0);
+    z-index: 4;
+    background-color: var(--ui-panel-alt);
+}

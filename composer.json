@@ -1,0 +1,50 @@
+{
+    "name": "zygma/tables",
+    "description": "Declarative tables for Livewire 4: the component declares the columns, the view decides how they look.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.5",
+        "illuminate/support": "^13.0",
+        "illuminate/database": "^13.0",
+        "livewire/livewire": "^4.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^11.0",
+        "laravel/pint": "^1.0",
+        "phpunit/phpunit": "^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Zygma\\Tables\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Zygma\\Tables\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Zygma\\Tables\\TablesServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "keywords": [
+        "laravel",
+        "livewire",
+        "table",
+        "datatable",
+        "blade"
+    ],
+    "homepage": "https://github.com/ZygmaSoftwareSolutions/zygma-tables",
+    "support": {
+        "issues": "https://github.com/ZygmaSoftwareSolutions/zygma-tables/issues"
+    }
+}

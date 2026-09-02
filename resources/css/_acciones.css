@@ -1,0 +1,77 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * La forma de las acciones de fila, según el modo que eligió el motor.
+ *
+ * Vive en CSS y no en el Blade del botón por una razón concreta: las acciones
+ * propias del módulo llegan por slot, escritas en la vista de la app, y un
+ * componente hijo no puede leer una variable calculada de su padre —`@aware`
+ * sólo ve los atributos que se le pasaron, no lo que el padre dedujo—. El
+ * panel marca su modo, y el estilo baja desde ahí a lo que contenga.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+/* Las acciones del módulo llegan envueltas en un `<div>` —el que agrupa el slot
+ * para poder cerrar el panel al pulsarlas—, así que dentro del grid contaban
+ * como UN hijo: ocho iconos en una sola fila, con las tres columnas declaradas
+ * y sin usar. `display: contents` disuelve esa caja y sus hijos pasan a ser
+ * hijos del panel, que es lo que el grid necesita para repartirlos. */
+[data-panel-acciones] > div {
+    display: contents;
+}
+
+/* ── Menú: se lee ──────────────────────────────────────────────────────── */
+
+/* El rótulo sale del `aria-label`, que ya lo lleva cada botón. Duplicarlo como
+ * texto obligaría a que el módulo supiera en qué modo va a caer su acción. */
+[data-panel-acciones='menu'] [data-accion-de-fila] {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.625rem;
+    border-radius: 0.375rem;
+    padding: 0.375rem 0.625rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+[data-panel-acciones='menu'] [data-accion-de-fila]::after {
+    content: attr(aria-label);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ── Cuadrícula: se reconoce ───────────────────────────────────────────── */
+
+/* Cuadrada y de 44px: es el área táctil mínima, y aquí ya no hay texto que le
+ * dé altura al control. El rótulo vuelve al tooltip porque en un bloque de
+ * ocho iconos lo que se hace es buscar, no leer. */
+[data-panel-acciones='grid'] [data-accion-de-fila] {
+    display: flex;
+    height: 2.75rem;
+    width: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+}
+
+[data-panel-acciones='grid'] [data-accion-de-fila] svg {
+    height: 1.25rem;
+    width: 1.25rem;
+}
+
+/* ── El grupo sigue al `align` de su columna ───────────────────────────── */
+
+/* `Column::action()->align('center')` centra la cabecera porque la celda recibe
+ * `text-center`, pero `text-align` no mueve un contenedor flex. El grupo lo lee
+ * de ahí: sin esto, el `<th>` se centraba y los iconos se quedaban pegados a la
+ * izquierda, y sólo parecían centrados cuando el ancho coincidía por
+ * casualidad. */
+td.text-center .zygma-table-acciones {
+    justify-content: center;
+}
+
+td.text-right .zygma-table-acciones {
+    justify-content: flex-end;
+}
