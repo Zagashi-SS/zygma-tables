@@ -1,0 +1,43 @@
+name: tests
+
+on:
+  push:
+    branches: [trunk]
+  pull_request:
+
+# Sin matriz de versiones a propósito: el paquete declara PHP ^8.5 y Laravel
+# ^13 como mínimos, así que probar contra 8.3 comprobaría algo que el
+# `composer.json` ya prohíbe instalar. El día que se soporte un rango, la matriz
+# se añade con el rango.
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    name: PHP 8.5 · Laravel 13
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.5
+          # `sqlite3` y `pdo_sqlite` no son opcionales: la suite levanta la base
+          # de datos en memoria, que es lo que le quita la única dependencia
+          # externa que tenía.
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, sqlite3, pdo_sqlite
+          coverage: none
+
+      - name: Cachear las dependencias
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('composer.json') }}
+
+      - name: Instalar
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Formato
+        run: vendor/bin/pint --test
+
+      - name: Pruebas
+        run: vendor/bin/phpunit --no-progress
