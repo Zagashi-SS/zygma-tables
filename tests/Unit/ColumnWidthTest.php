@@ -6,7 +6,7 @@ use Zygma\Tables\Column;
 use Zygma\Tables\Tests\TestCase;
 
 /**
- * El ancho declarado (LDT-13).
+ * El ancho declarado.
  *
  * Lo que importa no es que `width()` guarde una cadena, sino que llegue a la
  * cabecera: es `x-zygma-table` quien decide con eso si la tabla pasa a

@@ -14,7 +14,7 @@
     y desaparece obliga a redescubrir la barra cada vez, y el botón apagado ya
     dice que primero hay que elegir filas.
 
-    El número de filas elegidas ya no va aquí dentro (LDT-19): como insignia,
+    El número de filas elegidas ya no va aquí dentro: como insignia,
     aparecer y desaparecer ensanchaba el botón y movía al vecino. Lo pinta
     `selection` delante del grupo, donde crecer no desplaza nada.
 

@@ -70,7 +70,7 @@
 }
 
 /* La banda de la fila fijada se queda bajo la cabecera al desplazar el cuerpo
-   (LDT-29). Sin esto se iba con las filas: bajabas tres y desaparecía, y con
+. Sin esto se iba con las filas: bajabas tres y desaparecía, y con
    ella la razón de haberla fijado.
 
    El `top` es el alto real de la cabecera, que publica `<x-zygma-table>` en

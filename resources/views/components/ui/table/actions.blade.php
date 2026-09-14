@@ -9,7 +9,7 @@
     // `null` decide solo: iconos a la vista hasta tres, menú a partir de ahí.
     // Se fuerza con 'inline', 'menu' o 'reveal'.
     'mode'              => null,
-    // Enciende el chinche que fija la fila arriba (LDT-27). Lo pide la tabla,
+    // Enciende el chinche que fija la fila arriba. Lo pide la tabla,
     // porque depende de que su componente use `HasPinnedRow`.
     'pinnable'          => false,
 ])
@@ -54,7 +54,7 @@
             default => 'inline',
         };
 
-    // Comparación como cadena: la clave puede ser entera, UUID o ULID (LDT-6).
+    // Comparación como cadena: la clave puede ser entera, UUID o ULID.
     $filaFijada = $pinnable && (string) $row->getKey() === (string) ($this->pinnedRowKey ?? '');
     $boton = 'flex shrink-0 cursor-pointer items-center justify-center rounded-md p-1.5 transition-colors';
 @endphp
@@ -90,7 +90,7 @@
 
     El id viaja por `Js::from()` y no interpolado a pelo: Livewire evalúa el
     contenido de `wire:click` como expresión, así que una clave que no sea un
-    número muere en un SyntaxError antes de salir del navegador (LDT-6).
+    número muere en un SyntaxError antes de salir del navegador.
 
     Ojo al escribir dentro del `x-data`: Blade no sabe que un comentario de
     JavaScript es un comentario, así que un nombre de componente entre ángulos

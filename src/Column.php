@@ -72,7 +72,7 @@ final class Column
      *
      * No es ordenable porque no se declara `sortable()`, sin más: el motor no
      * trata `action` como un índice especial. (Con `x-ts-table` sí lo era, de
-     * ahí que este comentario dijera otra cosa hasta LDT-8.)
+     * ahí que este comentario dijera otra cosa durante un tiempo.)
      *
      * Los botones no salen de `data_get()`: los pinta siempre la vista, así que
      * viene con `cell()` puesto.
@@ -124,7 +124,7 @@ final class Column
      * Sin argumento busca contra su propio índice; con una cadena, contra otra
      * columna de la tabla. Con un closure la búsqueda la escribe el componente:
      * es la salida para relaciones y concatenaciones, que no caben en un
-     * `orWhere` (LDT-2).
+     * `orWhere`.
      *
      * El closure recibe la consulta ya agrupada, así que debe encadenar con
      * `orWhere*` para sumarse al OR de la búsqueda y no reemplazarlo.
@@ -151,7 +151,7 @@ final class Column
      * De los 17 tipos de columna de rappasoft, `CountColumn`, `SumColumn`,
      * `AvgColumn` y su base `AggregateColumn` son cuatro subclases para esto
      * mismo. No son tipos de columna: son declaraciones de consulta, y por eso
-     * aquí son un método (LDT-3).
+     * aquí son un método.
      */
     public function counts(?string $relation = null): self
     {
@@ -251,7 +251,7 @@ final class Column
      *
      * Sale en la lista igual —para que se vea que existe— pero con la casilla
      * fija: esconder la que identifica la fila deja una tabla que no se puede
-     * leer, y esconder la de acciones, una que no se puede usar (LDT-12).
+     * leer, y esconder la de acciones, una que no se puede usar.
      *
      * El motor bloquea sola la primera columna y la de acciones. Esto es para
      * añadir otras: un importe, un estado, lo que ese módulo no puede perder.
@@ -275,7 +275,7 @@ final class Column
      * diseño y no una preferencia: una de botones estrechada deja los botones
      * fuera de la vista, y no hay forma obvia de deshacerlo.
      *
-     * La de acciones no se redimensiona nunca, sin declarar nada (LDT-17).
+     * La de acciones no se redimensiona nunca, sin declarar nada.
      */
     public function resizable(bool $resizable = true): self
     {
@@ -300,8 +300,7 @@ final class Column
      * Sigue **declarada**: `headers()` la entrega igual, marcada como oculta, y
      * eso es lo que permite que su bloque `@cell` siga en la vista sin quedar
      * huérfano. La alternativa —sacarla del array con `array_filter`— hacía que
-     * LDT-9 no pudiera distinguir «no existe» de «hoy no se ve», y reventaba
-     * (LDT-15).
+     * el motor no pudiera distinguir «no existe» de «hoy no se ve», y reventaba.
      *
      * El closure corre en cada render: que sea barato y no consulte la base.
      */
@@ -323,7 +322,7 @@ final class Column
      * Alcanza a la cabecera, a las celdas y al total del pie, porque los tres
      * hablan de lo mismo. Los números van a la derecha para poder compararlos
      * de un vistazo —las unidades quedan en la misma vertical—, y eso no es
-     * decisión de cada celda sino de la columna (LDT-14).
+     * decisión de cada celda sino de la columna.
      *
      * Sin declarar nada, izquierda.
      */
@@ -363,7 +362,7 @@ final class Column
      * La celda la pinta la vista con `@cell('{index}', $row)`.
      *
      * Sin esto la tabla imprime `data_get($row, $index)` en texto plano. Con
-     * esto, la vista está obligada a traer el bloque: hasta LDT-9, quitar la
+     * esto, la vista está obligada a traer el bloque: antes, quitar la
      * columna y quitar el bloque daban el mismo silencio —una celda que no se
      * pinta y ningún aviso—, así que `columns()` no era la fuente de la verdad
      * de nada. Ahora lo es, y `x-zygma-table` lo hace cumplir en las dos
@@ -472,7 +471,7 @@ final class Column
         // encontrar "Ana", pero el operador que consigue eso cambia según el
         // motor —`ilike` en PostgreSQL, `like` en MySQL y SQLite— y escribirlo
         // a mano ataba el paquete a Postgres. Laravel elige por nosotros según
-        // la gramática de la conexión (LDT-7).
+        // la gramática de la conexión.
         $query->orWhereLike($this->searchColumn(), "%{$term}%");
     }
 
@@ -485,7 +484,7 @@ final class Column
      * Devuelve `null` cuando el índice no tiene puntos o cuando el modelo no
      * declara esa relación: un índice puede llevar punto sin ser una relación
      * —`data_get()` también entra en arrays— y encadenar un `with()` inventado
-     * revienta al cargar (LDT-13).
+     * revienta al cargar.
      */
     public function eagerLoad(Model $model): ?string
     {

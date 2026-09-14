@@ -17,7 +17,7 @@ use LogicException;
  * `SearchableSelectFilter` y `SearchableMultiSelectFilter` en unimo, 43 líneas
  * cuya única diferencia real era ese atributo—. Aquí el control lo pinta la
  * vista y se enlaza por `wire:model`, así que el filtro sólo declara
- * comportamiento de consulta (LDT-1).
+ * comportamiento de consulta.
  *
  * El `index` nombra a la propiedad pública del componente siguiendo la
  * convención `filter*` que ya usa `HasTable`: `Filter::make('Rol', 'role')` lee

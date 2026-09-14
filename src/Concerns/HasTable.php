@@ -52,7 +52,7 @@ trait HasTable
      * puede cerrarse con `#[Locked]` como las preferencias: llega del navegador
      * por diseño. Y sin techo, un `$set('quantity', 1000000)` desde el payload
      * pide un millón de filas a la base y las hidrata a modelos — un servidor
-     * caído con un clic, sin necesidad de permiso ninguno (LDT-28).
+     * caído con un clic, sin necesidad de permiso ninguno.
      *
      * Cien es lo que ofrece el selector del pie. Se sobrescribe donde de verdad
      * haga falta más, que es la misma forma —y por la misma razón— que
@@ -70,7 +70,7 @@ trait HasTable
      *   resize  estirarlas por el mango de la cabecera
      *   pinRow  fijar una fila arriba (sólo con `HasPinnedRow`)
      *
-     * Existe porque hasta LDT-36 tres de esas cinco colgaban de `width()`: el
+     * Existe porque antes tres de esas cinco colgaban de `width()`: el
      * mango y el chinche sólo aparecen en tablas con anchos declarados, así
      * que la única forma de quitarlos era renunciar a los anchos. Una decisión
      * de maquetación arrastraba dos de interacción, y un producto que quiere
@@ -79,7 +79,7 @@ trait HasTable
      * Apagar uno no es sólo dejar de pintar el control: los métodos que
      * escriben la preferencia rechazan la llamada, porque las cinco
      * propiedades son públicas y llegan del payload aunque ninguna vista las
-     * enlace. El botón se quita, la puerta también (LDT-28).
+     * enlace. El botón se quita, la puerta también.
      *
      * @return array<int, string>
      */
@@ -114,8 +114,7 @@ trait HasTable
      * Por qué columnas se ordena, en orden de prioridad.
      *
      * Una lista y no un solo criterio: «por categoría, y dentro de cada una por
-     * precio» es un caso corriente que con un criterio obliga a mirar dos veces
-     * (LDT-11).
+     * precio» es un caso corriente que con un criterio obliga a mirar dos veces.
      *
      * Hacia dentro esto es **siempre** una lista. Lo que acepta las dos formas
      * es `normalizarSort()`, y sólo en el borde donde importa: `defaultSort()`,
@@ -142,7 +141,7 @@ trait HasTable
      * componente más el de la propiedad. Eso es lo que hace innecesario el
      * `setTableName()` de rappasoft: la identidad que allí había que escribir a
      * mano —y que con su default compartido hacía que dos tablas se pisaran—
-     * aquí la da la clase (LDT-18).
+     * aquí la da la clase.
      *
      * Se recuerda esto y no el orden ni los filtros: esconder una columna es
      * decir cómo quieres ver la tabla, y rehacerlo en cada visita cansa.
@@ -154,8 +153,8 @@ trait HasTable
      * desde métodos que ya comprueban el índice contra `columns()`. Sin el
      * candado esas comprobaciones eran salteables —un `$set('hiddenColumns',
      * ['action'])` escondía la columna que `toggleColumn()` protege— y la
-     * basura que colara se quedaba en la sesión hasta «restablecer vista»
-     * (LDT-28). Con él, Livewire rechaza la escritura del cliente de plano, y
+     * basura que colara se quedaba en la sesión hasta «restablecer vista».
+     * Con él, Livewire rechaza la escritura del cliente de plano, y
      * el guardia del método deja de ser la única defensa.
      *
      * @var array<int, string>
@@ -169,7 +168,7 @@ trait HasTable
      *
      * El ancho de fábrica lo pone `Column::width()`; esto lo sustituye cuando
      * alguien lo mueve, y se recuerda por el mismo camino que las columnas
-     * ocultas (LDT-17, LDT-18).
+     * ocultas.
      *
      * @var array<string, int>
      */
@@ -200,7 +199,7 @@ trait HasTable
      *
      * Se recuerda por el mismo motivo que las ocultas, los anchos y las
      * fijadas: mover una columna de sitio es decir cómo quieres ver la tabla,
-     * no una pregunta sobre los datos de ahora (LDT-26).
+     * no una pregunta sobre los datos de ahora.
      *
      * Guarda el orden resultante, no los movimientos, y se aplica de forma
      * tolerante: un índice que ya no existe se ignora solo, y una columna que
@@ -243,7 +242,7 @@ trait HasTable
      * Livewire indexa la paginación por `$pageName` con default `'page'` para
      * todos, así que dos tablas en la misma pantalla comparten el parámetro:
      * paginar una movía la otra, y el enlace que compartías llevaba la página
-     * de la que no era (LDT-23).
+     * de la que no era.
      *
      * El nombre lo deriva la clase y no lo escribe nadie, que es la misma
      * decisión que se tomó al descartar el `setTableName()` de rappasoft: su
@@ -260,7 +259,7 @@ trait HasTable
         // La convención de la casa es `{Plural}Table`, y de ahí sale el nombre.
         // Pero un proyecto que llame `Index` a todas sus tablas —la regla vieja
         // del boilerplate, `App\Livewire\App\{Dominio}\{Modulo}\Index`—
-        // obtendría `index-page` en todas: el choque de LDT-23 otra vez, ahora
+        // obtendría `index-page` en todas: el mismo choque de nombres otra vez, ahora
         // por construcción y en cada pantalla con dos tablas. Cuando la clase no
         // nombra el módulo, lo nombra su carpeta.
         $nombre = $clase === 'Index'
@@ -277,7 +276,7 @@ trait HasTable
      * `paginate($this->quantity)` sin más compila, se ve bien y pagina contra
      * `?page=` —o sea, deshace el arreglo sin que nada falle— y eso es
      * exactamente la clase de requisito que este trait evita: uno que sólo se
-     * manifiesta al montar la segunda tabla (LDT-23).
+     * manifiesta al montar la segunda tabla.
      *
      * @return LengthAwarePaginator<int, Model>
      */
@@ -303,7 +302,7 @@ trait HasTable
 
         // Y si el componente selecciona filas, la selección se cae con ellas:
         // «todas las que coinciden» significaría otro conjunto con otros
-        // filtros, y una acción masiva no debe cambiar de alcance sola (LDT-4).
+        // filtros, y una acción masiva no debe cambiar de alcance sola.
         if (method_exists($this, 'clearSelection')) {
             $this->clearSelection();
         }
@@ -359,7 +358,7 @@ trait HasTable
      * al paginar o filtrar. Sin acotar se dispara con **cualquier** petición del
      * componente, marcar una casilla incluida, y ahí no cambia ninguna fila: lo
      * único que se ve es la tabla bajando al 60% y volviendo, o sea un parpadeo
-     * justo donde el atenuado venía a evitarlo (LDT-21).
+     * justo donde el atenuado venía a evitarlo.
      *
      * La lista sale de los filtros declarados y no de una enumeración a mano
      * porque a mano se pudre en cuanto alguien añade el filtro siguiente —el
@@ -373,7 +372,7 @@ trait HasTable
         return implode(',', [
             'search',
             'quantity',
-            // Los dos: `sortBy()` es como ordena la cabecera desde LDT-11, y
+            // Los dos: `sortBy()` es como ordena la cabecera ahora, y
             // `sort` sigue siendo alcanzable con `$set` desde la chapa de orden.
             'sortBy',
             'sort',
@@ -498,7 +497,7 @@ trait HasTable
      * Una columna puede esconderse por dos motivos —lo dice su `hiddenIf()` o
      * lo pidió el usuario en el selector— y a la tabla le da igual cuál: sólo
      * necesita saber si se dibuja. Lo que no se pierde es la declaración, que
-     * es lo que mantiene válidos los bloques `@cell` (LDT-15).
+     * es lo que mantiene válidos los bloques `@cell`.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -581,7 +580,7 @@ trait HasTable
      * La segunda fijada arranca donde acaba la primera, así que su
      * desplazamiento es la suma de los anchos anteriores. Se calcula aquí y no
      * en la vista porque depende del ancho que el usuario haya arrastrado
-     * (LDT-17), y ése ya está resuelto unas líneas más arriba.
+     *, y ése ya está resuelto unas líneas más arriba.
      *
      * Una columna sin ancho declarado no se puede fijar: su medida la decide el
      * navegador al pintar, y sin saberla no hay forma de decir dónde empieza la
@@ -725,7 +724,7 @@ trait HasTable
             // siendo alcanzable desde el payload. Fijar una columna sin ancho
             // deja al motor sin saber dónde acaba, y las siguientes se
             // desplazan sobre una medida que no existe: se solapan. Es el
-            // mismo patrón que cerró LDT-28, aquí en su versión visual.
+            // mismo patrón de «el botón se quita, la puerta también», aquí en su versión visual.
             if (! $column->hasWidth() || $index === 'action') {
                 return;
             }
@@ -983,8 +982,7 @@ trait HasTable
      * `Column::make('Categoría', 'category.name')` ya dice que necesita
      * `category`; escribir el `with()` a mano en `render()` era repetir esa
      * información, y olvidarlo no rompía nada visible: la tabla pintaba igual y
-     * hacía una consulta por fila. Un N+1 que sólo se nota en producción
-     * (LDT-13).
+     * hacía una consulta por fila. Un N+1 que sólo se nota en producción.
      *
      * `with()` es acumulativo y no duplica, así que un componente puede seguir
      * escribiendo el suyo —con restricciones, por ejemplo— sin que estorbe.
@@ -1009,7 +1007,7 @@ trait HasTable
      *
      * Van primero porque el orden puede apoyarse en su alias: `sortable()`
      * sobre una columna agregada ordena por un nombre que sólo existe si el
-     * agregado ya está en la consulta (LDT-3).
+     * agregado ya está en la consulta.
      */
     protected function applyAggregates(Builder $query): Builder
     {
@@ -1025,7 +1023,7 @@ trait HasTable
      *
      * El valor no se configura: sale de la convención `filter*`, la misma que
      * ya gobierna `clearFilters()` y el reseteo de página. `Filter::make('Rol',
-     * 'role')` lee de `$filterRole` (LDT-1).
+     * 'role')` lee de `$filterRole`.
      */
     protected function applyFilters(Builder $query): Builder
     {
@@ -1360,7 +1358,7 @@ trait HasTable
      *
      * Existe porque con una lista la cabecera ya no puede escribir el orden con
      * un `$set` de una línea sin duplicar aquí la validación. Con un solo
-     * criterio sí podía, y por eso hasta LDT-11 este método no hacía falta.
+     * criterio sí podía, y por eso antes este método no hacía falta.
      *
      * Clic simple reemplaza: es lo que espera quien no sabe que el orden
      * anidado existe. Añadir es un gesto aparte y explícito.
@@ -1471,7 +1469,7 @@ trait HasTable
      *
      * La vía para deshacer parte de un orden anidado sin rehacerlo entero, y la
      * única que existe sin ratón ni `shift`: la cadena se opera desde la chapa
-     * de la barra, no desde la cabecera (LDT-11).
+     * de la barra, no desde la cabecera.
      *
      * Quitar el último no deja la tabla sin orden: `applySort()` cae al
      * declarado, que es lo que garantiza que paginar sea estable.

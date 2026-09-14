@@ -16,8 +16,8 @@
     $current = $paginator->currentPage();
     $last = $paginator->lastPage();
 
-    // Cada tabla pagina con su propio nombre para no pisarse con la de al lado
-    // (LDT-23). El paginador ya lo sabe, así que la vista se lo pregunta en vez
+    // Cada tabla pagina con su propio nombre para no pisarse con la de al lado.
+    // El paginador ya lo sabe, así que la vista se lo pregunta en vez
     // de asumir `'page'`: sin esto los botones movían el paginador equivocado.
     $pageName = $paginator->getPageName();
 

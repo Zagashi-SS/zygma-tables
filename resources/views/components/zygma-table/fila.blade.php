@@ -2,7 +2,7 @@
     Una fila de datos, con sus celdas.
 
     Vive aparte porque se pinta en dos sitios: el cuerpo de la tabla y la banda
-    de la fila fijada (LDT-27). Duplicar cincuenta líneas de celdas garantizaba
+    de la fila fijada. Duplicar cincuenta líneas de celdas garantizaba
     que las dos se separaran al primer retoque.
 
     Hereda del que la incluye todo lo que necesita —`$visibles`, `$fijada()`,

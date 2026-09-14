@@ -38,7 +38,7 @@
         wire:navigate
         {{-- Lo cuenta `<x-ui.table.actions>` para decidir si el grupo cabe a la
              vista o se colapsa en menú: las del slot sólo se conocen ya
-             renderizadas, así que se cuentan en el HTML (LDT-38). --}}
+             renderizadas, así que se cuentan en el HTML. --}}
         data-accion-de-fila
         x-tooltip="{{ $label }}"
         aria-label="{{ $label }}"

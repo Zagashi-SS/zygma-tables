@@ -5,7 +5,7 @@
     cabecera, que se pierde al hacer scroll o si la columna cae fuera del ancho
     visible. Esto lo dice con palabras y deja deshacerlo.
 
-    Y desde LDT-11 hace una segunda cosa: **es la vía para operar la cadena sin
+    Y ahora hace una segunda cosa: **es la vía para operar la cadena sin
     ratón ni `shift`**. Añadir un criterio en la cabecera es `shift+clic`, que en
     un móvil no existe y con lector de pantalla no se descubre. Aquí la cadena
     ya se está leyendo, así que quitar de ella no añade ningún control nuevo a

@@ -15,7 +15,7 @@
       :summary  lo que devuelve `summarize()` — índice de columna => total
 
     Ordenar llama a `sortBy()`, que valida el índice contra `columns()` y contra
-    `sortable()`. Hasta LDT-11 escribía `$sort` con un `$set` y ese método no
+    `sortable()`. Antes escribía `$sort` con un `$set` y ese método no
     hacía falta; con la cadena de varios criterios, hacerlo desde la vista
     obligaba a repetir ahí la validación. `$sort` sigue siendo pública y llega
     del navegador, así que `applySort()` valida igual.
@@ -27,11 +27,11 @@
     'striped' => false,
     'summary' => [],
     // `selectable`: pinta la columna de casillas. La enciende el componente que
-    // use `HasSelection`; el motor sólo dibuja (LDT-4).
+    // use `HasSelection`; el motor sólo dibuja.
     'selectable' => false,
     'selected' => [],
     'selectingAll' => false,
-    // La fila fijada, si la hay (LDT-27). Va en su propia banda y NO en el
+    // La fila fijada, si la hay. Va en su propia banda y NO en el
     // cuerpo: así sobrevive a filtros, búsqueda y paginación sin que el cuerpo
     // deje de ser exactamente lo que cumple lo que se pidió.
     'pinnedRow' => null,
@@ -42,7 +42,7 @@
     // la de la fila tienen que ser la misma cosa, y separadas se despegan al
     // primer retoque.
     //
-    // `form-checkbox` no es decorativa (LDT-22): el plugin de formularios corre
+    // `form-checkbox` no es decorativa: el plugin de formularios corre
     // en `strategy: 'class'`, así que sin ella la casilla es el widget nativo
     // del navegador —`appearance: auto`, sin borde— y las clases de color no
     // pintan nada. Con ella entra el reset, y encima van los tokens de la casa.
@@ -94,7 +94,7 @@
      *
      *   2  celda fijada del cuerpo
      *   3  su casilla de selección
-     *   4  la banda de la fila fijada, pegada bajo la cabecera (LDT-29)
+     *   4  la banda de la fila fijada, pegada bajo la cabecera
      *   5  sus columnas fijadas — se pega por arriba y por la izquierda
      *   6  cabecera normal, pegada arriba  (lo ponen los CSS de cada piel)
      *   7  cabecera de una columna fijada — se pega por los dos lados
@@ -157,8 +157,8 @@
     }
 
     // Redimensionar exige `fixed`: en `auto` el navegador reparte a su criterio
-    // y el ancho que se suelta dura hasta el siguiente render (LDT-17).
-    // Qué ajustes ofrece la tabla (LDT-36). Se pregunta al componente, pero sin
+    // y el ancho que se suelta dura hasta el siguiente render.
+    // Qué ajustes ofrece la tabla. Se pregunta al componente, pero sin
     // exigirlo: `<x-zygma-table>` también se pinta suelto en los tests unitarios,
     // donde no hay `$this`, y ahí lo correcto es comportarse como siempre.
     $permite = fn (string $ajuste): bool => isset($this) && method_exists($this, 'allowsViewSetting')
@@ -171,7 +171,7 @@
     // El total declarado tiene que llegar. `summarize()` se llama desde
     // `render()`, y olvidarlo dejaba la fila sin pintar sin decir nada: las
     // columnas prometían un total que no aparecía nunca. Es el mismo silencio
-    // que LDT-9 quitó de las celdas, resuelto igual.
+    // que se quitó de las celdas, resuelto igual.
     $conTotal = [];
 
     foreach ($headers as $header) {
@@ -188,10 +188,10 @@
     }
 
     // Una columna oculta sigue declarada: se valida contra la lista completa
-    // —por eso su bloque `@cell` no queda huérfano— pero no se dibuja (LDT-15).
+    // —por eso su bloque `@cell` no queda huérfano— pero no se dibuja.
     $visibles = array_values(array_filter($headers, fn (array $header): bool => ! ($header['hidden'] ?? false)));
 
-    // LDT-9: `columns()` es la fuente de la verdad, y aquí se hace cumplir en
+    // `columns()` es la fuente de la verdad, y aquí se hace cumplir en
     // las dos direcciones. Antes, quitar la columna del componente o quitar el
     // bloque `@cell` de la vista daban el mismo silencio —una celda que no se
     // pinta, sin aviso—, así que ninguna de las dos listas mandaba sobre la
@@ -228,7 +228,7 @@
 @endphp
 
 {{-- `--zygma-table-cabecera` es el alto real del `<thead>`, y existe porque la
-     banda de la fila fijada tiene que pegarse justo debajo de ella (LDT-29).
+     banda de la fila fijada tiene que pegarse justo debajo de ella.
      Ese alto no es una constante: cambia con la densidad de cada piel y cuando
      un título envuelve al estrechar la ventana, así que se mide aquí y se
      re-mide con un `ResizeObserver` en vez de escribirlo en el CSS.
@@ -256,7 +256,7 @@
                  porque las dos cosas que necesita saber —qué columna va en el
                  aire y sobre cuál está— las tienen que leer todas las celdas a
                  la vez: la que se arrastra para apagarse, y la de debajo del
-                 cursor para pintar dónde va a caer (LDT-26). --}}
+                 cursor para pintar dónde va a caer. --}}
             <tr class="bg-panel-alt" x-data="{ arrastrada: null, encima: null }">
                 @if ($selectable)
                     @php
@@ -353,7 +353,7 @@
                                  unas líneas más abajo: están en elementos
                                  distintos, pero dos efectos con la misma tecla
                                  dentro de la misma celda es justo la colisión que
-                                 hay que evitar (LDT-26). --}}
+                                 hay que evitar. --}}
                             aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
                             @keydown.alt.arrow-left.prevent="$wire.moveColumn(@js($header['index']), -1)"
                             @keydown.alt.arrow-right.prevent="$wire.moveColumn(@js($header['index']), 1)"
@@ -418,7 +418,7 @@
                          arrastrar el borde no puede iniciar un movimiento de
                          columna. Los dos gestos quedan separados por el DOM y no
                          por comparar coordenadas, que es lo que hacía falta para
-                         que no se acierte uno por casualidad (LDT-26). --}}
+                         que no se acierte uno por casualidad. --}}
                     <div
                         @if ($movible)
                             draggable="true"
@@ -440,7 +440,7 @@
                                  modificador `wire:click.shift`: así `sortBy()`
                                  tiene una sola puerta de entrada y la decisión
                                  de qué significa «añadir» vive entera en el
-                                 trait, no repartida con la vista (LDT-11). --}}
+                                 trait, no repartida con la vista. --}}
                             <button
                                 type="button"
                                 x-on:click="$wire.sortBy(@js($header['index']), $event.shiftKey)"

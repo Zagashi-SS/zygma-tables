@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
  * su columna de base de datos: `perfil` es lo que la vista nombra, y
  * `profile_id` lo que sabe ordenar la consulta.
  *
- * Esa traducción es la mitad de LDT-2 que ninguna tabla de la app ejercía —
+ * Esa traducción es la mitad del caso que ninguna tabla de la app ejercía —
  * todas ordenan por su propio índice—, así que sin esto nadie se enteraba si
  * `sortColumn()` dejaba de aplicarse.
  */
@@ -107,7 +107,7 @@ class ApplySortTest extends TestCase
         );
     }
 
-    // ── Orden anidado (LDT-11) ─────────────────────────────────────────────
+    // ── Orden anidado ─────────────────────────────────────────────
 
     /** El caso que motivó el ticket: «por perfil, y dentro de cada uno por nombre». */
     public function test_it_chains_several_criteria_in_order_of_priority(): void

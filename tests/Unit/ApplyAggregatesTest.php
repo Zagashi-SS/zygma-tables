@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 /**
- * Tabla mínima para los agregados de LDT-3.
+ * Tabla mínima para los agregados.
  *
  * `usuarios` prueba lo que de verdad importa: el índice no se llama como la
  * relación, así que si el alias dejara de ser el índice, ni `data_get()` ni el

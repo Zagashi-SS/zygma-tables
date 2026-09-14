@@ -1,5 +1,5 @@
 {{--
-    Una acción masiva con parámetros, en su propio panel (LDT-18).
+    Una acción masiva con parámetros, en su propio panel.
 
     Es la variante de página de `<x-ui.table-full.bulk-form>`: mismo contenido y
     mismo comportamiento, con la caja de esta piel. Aquí los controles viven en
@@ -18,7 +18,7 @@
 
     El alcance va en una frase y no en una insignia: «Vas a cambiar el precio de
     8 productos» se entiende sin recomponer nada, y ése fue el criterio con el
-    que LDT-18 se decidió.
+    que se decidió.
 
     Se abre por evento de window —`bulk-open` con su nombre— porque el menú que
     lo dispara vive dentro de un dropdown que se teleporta a `#app-root`: el

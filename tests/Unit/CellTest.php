@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\View\ViewException;
 
 /**
- * Que `columns()` mande sobre la vista, y no al revés (LDT-9).
+ * Que `columns()` mande sobre la vista, y no al revés.
  *
  * Antes de esto, quitar la columna del componente y quitar el bloque `@cell`
  * de la vista producían exactamente lo mismo: una celda que no se pinta, sin

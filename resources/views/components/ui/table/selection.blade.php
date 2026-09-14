@@ -9,7 +9,7 @@
     grupo no se descuadre; aquí la vista escribe una etiqueta y el reparto es
     asunto de este archivo.
 
-    El conteo va **fuera** del control y delante (LDT-19). Como insignia dentro
+    El conteo va **fuera** del control y delante. Como insignia dentro
     del botón de masivas, aparecer y desaparecer lo ensanchaba y empujaba a la
     mitad de al lado: el usuario marcaba una fila y el botón que iba a pulsar se
     movía. Delante, lo que crece es el hueco a la izquierda y los dos botones se
@@ -39,7 +39,7 @@
 {{-- Sólo la cifra, no «12 filas seleccionadas»: el texto entero mide 128px y en
      la barra estándar sólo sobran 55, así que al marcar la primera fila la barra
      envolvía y la tabla bajaba de golpe — el mismo empujón que la franja de
-     antes (LDT-19).
+     antes.
 
      Fuera de la piel a sangre el hueco se reserva aunque no haya selección: son
      40px, caben de sobra, y así el control está en el mismo sitio antes y

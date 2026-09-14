@@ -57,7 +57,7 @@ class TablesServiceProvider extends ServiceProvider
      * fila. La técnica es guardar un closure en el slot en vez de HTML, y que
      * la tabla lo invoque con la fila al pintar. Es lo mismo que hacen
      * `x-ts-table` y `konradkalemba/blade-components-scoped-slots`; aquí está
-     * escrito para no depender de ninguno de los dos (LDT-8).
+     * escrito para no depender de ninguno de los dos.
      *
      * El segundo argumento nombra la variable de la fila y es opcional:
      * `@cell('status')` deja `$row` disponible igual.
@@ -86,7 +86,7 @@ class TablesServiceProvider extends ServiceProvider
      * la fila, y es **opcional**. Sin bloque, la tabla imprime el número tal
      * cual; con bloque, la vista decide si eso son pesos, kilos o unidades.
      *
-     * No lleva la comprobación de LDT-9 porque aquí no hay ambigüedad posible:
+     * No lleva la comprobación contra `columns()` porque aquí no hay ambigüedad posible:
      * quién decide que exista un total es `->summarize()` en la columna, y un
      * bloque sin total declarado simplemente no se invoca.
      */

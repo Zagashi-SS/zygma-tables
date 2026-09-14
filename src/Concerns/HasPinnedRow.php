@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Fijar una fila arriba mientras se navega la tabla (LDT-27).
+ * Fijar una fila arriba mientras se navega la tabla.
  *
  * **Qué significa fijar aquí.** La fila fijada NO entra en el resultado: se
  * pinta en una banda propia, pegada bajo la cabecera y separada del cuerpo. Esa
@@ -40,7 +40,7 @@ trait HasPinnedRow
      * mismo nombre, la propiedad pisaba a la fila y el Blade recibía una cadena
      * donde esperaba un registro.
      *
-     * `string` y no `int` por LDT-6: hay tablas con clave UUID y ULID, y tipar
+     * `string` y no `int` a propósito: hay tablas con clave UUID y ULID, y tipar
      * esto como entero las rompe en silencio —PHP coacciona `"12"` a `12` sin
      * quejarse, así que el error sólo aparece con la primera clave no numérica.
      */
