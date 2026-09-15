@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Selección de filas para acciones masivas.
+ * Selección de filas para acciones masivas (LDT-4).
  *
  * Dos modos, y la diferencia es la que hace útil la feature:
  *

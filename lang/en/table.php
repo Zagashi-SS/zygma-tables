@@ -1,6 +1,18 @@
 <?php
 
 return [
+    'region' => 'Data table · scrolls horizontally',
+    'card' => [
+        'expand' => 'Show details for :row',
+    ],
+    'group' => [
+        'label' => 'Group by',
+        'hint' => 'Group rows by an attribute',
+        'none' => 'No grouping',
+        'empty' => 'Unassigned',
+        'select' => 'Select the :group group',
+        'count' => '{1} :count row|[2,*] :count rows',
+    ],
     'actions' => [
         'edit' => 'Edit',
         'delete' => 'Delete',
@@ -76,9 +88,11 @@ return [
     'select_row' => 'Select this row',
     'resize' => 'Resize :column',
     'columns' => 'Columns',
+    'columns_hint' => 'Choose which columns show',
     'columns_reset' => 'Show all',
     'column_actions' => 'Actions',
     'filters' => 'Filters',
+    'filters_hint' => 'Narrow down what you see',
     'active' => 'active',
     'clear_one' => 'Clear the :filter filter',
     'clear' => 'Clear filters',

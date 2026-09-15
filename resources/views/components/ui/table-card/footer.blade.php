@@ -14,7 +14,7 @@
 ])
 
 @if ($rows->total() > 0)
-    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line bg-panel-alt/40 px-4 py-3">
+    <div class="zygma-table-pie flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line bg-panel-alt/40 px-4 py-3">
         <label class="flex items-center gap-2 text-sm text-content-muted">
             <span class="shrink-0">{{ __('zygma-tables::table.showing') }}</span>
 

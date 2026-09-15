@@ -17,7 +17,7 @@
 
 @if ($show)
     <div @class([
-        'inline-flex items-center gap-0.5 rounded-lg border border-line bg-panel p-0.5',
+        'zygma-table-estado inline-flex items-center gap-0.5 rounded-lg border border-line bg-panel p-0.5',
         // En una barra donde todo mide 32px de alto, el tamaño de la vista de
         // página deja el grupo un punto más alto que sus vecinos.
         'py-0' => $dense,

@@ -3,6 +3,10 @@
     'label',
     'danger' => false,
     'href'   => null,
+    // El nombre accesible, cuando tiene que decir MÁS que el rótulo. Ver la
+    // nota de abajo: por defecto los dos son `label`, y separarlos es la
+    // excepción, no la regla.
+    'aria'   => null,
 ])
 
 
@@ -23,6 +27,20 @@
     con `data-position`. No hay atributo de retardo.
 
     `href` la convierte en enlace: editar navega, no ejecuta.
+
+    **El rótulo visible y el nombre accesible pueden separarse** (LDT-46). En el
+    modo `menu` el rótulo se pinta desde `data-rotulo`, y el `aria-label` se
+    queda para lo que un lector de pantalla necesita oír y la pantalla no tiene
+    sitio de escribir:
+
+        <x-ui.table.action
+            icon="lucide-mail"
+            label="Sin correo guardado"
+            aria="No se puede invitar · esta cuenta no tiene correo" />
+
+    Sin `aria`, los dos son `label` y no hay nada que declarar. Se separan
+    cuando el motivo de un botón no cabe en su nombre — un control deshabilitado
+    que tiene que explicar por qué lo está.
 --}}
 
 @php
@@ -38,10 +56,11 @@
         wire:navigate
         {{-- Lo cuenta `<x-ui.table.actions>` para decidir si el grupo cabe a la
              vista o se colapsa en menú: las del slot sólo se conocen ya
-             renderizadas, así que se cuentan en el HTML. --}}
+             renderizadas, así que se cuentan en el HTML (LDT-38). --}}
         data-accion-de-fila
+        data-rotulo="{{ $label }}"
         x-tooltip="{{ $label }}"
-        aria-label="{{ $label }}"
+        aria-label="{{ $aria ?? $label }}"
         {{ $attributes->class([$base, $color]) }}
     >
         @svg($icon, 'size-4 shrink-0')
@@ -50,8 +69,9 @@
     <button
         type="button"
         data-accion-de-fila
+        data-rotulo="{{ $label }}"
         x-tooltip="{{ $label }}"
-        aria-label="{{ $label }}"
+        aria-label="{{ $aria ?? $label }}"
         {{ $attributes->class([$base, $color]) }}
     >
         @svg($icon, 'size-4 shrink-0')

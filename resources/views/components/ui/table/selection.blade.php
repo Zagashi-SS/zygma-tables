@@ -9,11 +9,16 @@
     grupo no se descuadre; aquí la vista escribe una etiqueta y el reparto es
     asunto de este archivo.
 
-    El conteo va **fuera** del control y delante. Como insignia dentro
-    del botón de masivas, aparecer y desaparecer lo ensanchaba y empujaba a la
-    mitad de al lado: el usuario marcaba una fila y el botón que iba a pulsar se
-    movía. Delante, lo que crece es el hueco a la izquierda y los dos botones se
-    quedan quietos.
+    El conteo es la pieza del MEDIO, entre la casilla y el menú. Antes iba fuera
+    y delante (LDT-19), porque como insignia dentro del botón de masivas
+    aparecía y desaparecía ensanchándolo, y el usuario marcaba una fila y el
+    botón que iba a pulsar se movía. Como celda propia no empuja a nadie: su
+    ancho es fijo y lo que cambia es lo que hay dentro.
+
+    Y siempre hay algo dentro. Sin selección enseña un icono de «ninguna
+    elegida»; con una o más, la cifra en el acento de marca, como el número de
+    página del paginador. Un hueco vacío en medio de un control partido se lee
+    como una pieza rota, no como «cero».
 
     Los slots son los del menú: `export` arriba, el resto abajo. Sólo pasan de
     largo hasta `<x-ui.table.bulk>`.
@@ -39,39 +44,23 @@
 {{-- Sólo la cifra, no «12 filas seleccionadas»: el texto entero mide 128px y en
      la barra estándar sólo sobran 55, así que al marcar la primera fila la barra
      envolvía y la tabla bajaba de golpe — el mismo empujón que la franja de
-     antes.
+     antes (LDT-19).
 
      Fuera de la piel a sangre el hueco se reserva aunque no haya selección: son
      40px, caben de sobra, y así el control está en el mismo sitio antes y
      después de marcar. En la franja, donde el hueco elástico absorbe lo que
      crezca, la celda no existe hasta que hay algo que contar. --}}
-@if (($reserveCount && ! $bare) || $count > 0)
-    <p
-        aria-live="polite"
-        @if ($count > 0) title="{{ $etiqueta }}" @endif
-        @class([
-            'flex shrink-0 items-center justify-end',
-            // Más apretada que las demás celdas de la franja: es la más
-            // estrecha que hay y la franja va justa de ancho.
-            'border-r border-line px-2.5' => $bare,
-            // Cuatro cifras. A partir de ahí el número vuelve a empujar, pero
-            // para entonces la selección hace rato que no cambia de tamaño.
-            'min-w-10' => ! $bare && $reserveCount,
-        ])
-    >
+{{-- En la piel a sangre el conteo sigue siendo una celda de la franja: allí
+     los controles no tienen caja propia y el reparto lo hace el filete. --}}
+@if ($bare && $count > 0)
+    <p aria-live="polite" title="{{ $etiqueta }}"
+       class="flex shrink-0 items-center justify-end border-r border-line px-2.5">
         <span class="sr-only">{{ $etiqueta }}</span>
-
-        @if ($count > 0)
-            <span aria-hidden="true" @class([
-                'text-xs font-medium tabular-nums',
-                'rounded-full bg-primary-500 px-1.5 py-0.5 text-white' => ! $bare,
-                'text-primary-600 dark:text-primary-400' => $bare,
-            ])>{{ number_format($count) }}</span>
-        @endif
+        <span aria-hidden="true" class="text-xs font-medium tabular-nums text-primary-500">{{ number_format($count) }}</span>
     </p>
 @endif
 
-<div @class(['flex shrink-0', 'items-stretch' => $bare, 'items-center' => ! $bare])>
+<div @class(['zygma-table-masivas flex shrink-0', 'items-stretch' => $bare, 'items-center' => ! $bare])>
     <x-ui.table.select-all
         :count="$count"
         :total="$total"
@@ -79,6 +68,32 @@
         :dense="$dense"
         :bare="$bare"
     />
+
+    @unless ($bare)
+        {{-- El segmento del medio. Comparte alto y filete con sus vecinos y no
+             redondea por ningún lado: es el que los une. --}}
+        <p
+            aria-live="polite"
+            title="{{ $etiqueta }}"
+            @class([
+                'flex shrink-0 items-center justify-center border-y border-l border-line bg-panel',
+                'size-[38px]' => ! $dense,
+                'h-[30px] w-8' => $dense,
+            ])
+        >
+            <span class="sr-only">{{ $etiqueta }}</span>
+
+            @if ($count > 0)
+                {{-- `primary-500` y no la pareja 600/400 de siempre: ése es el naranja de
+                     marca, el mismo que el paginador usa para la página actual. La
+                     variante oscura de esa pareja es un tostado, y la cifra dejaba de
+                     leerse como «hay algo elegido». --}}
+                <span aria-hidden="true" class="text-xs font-semibold tabular-nums text-primary-500">{{ number_format($count) }}</span>
+            @else
+                @svg('lucide-square-dashed', 'size-4 text-content-subtle', ['aria-hidden' => 'true'])
+            @endif
+        </p>
+    @endunless
 
     <x-ui.table.bulk :count="$count" :dense="$dense" :bare="$bare">
         <x-slot:export>{{ $export ?? '' }}</x-slot:export>

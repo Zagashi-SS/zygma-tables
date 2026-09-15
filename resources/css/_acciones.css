@@ -21,25 +21,59 @@
 
 /* ── Menú: se lee ──────────────────────────────────────────────────────── */
 
-/* El rótulo sale del `aria-label`, que ya lo lleva cada botón. Duplicarlo como
- * texto obligaría a que el módulo supiera en qué modo va a caer su acción. */
+/* El rótulo se pinta desde el atributo y no como texto en el Blade: obligaría
+ * al módulo a saber en qué modo va a caer su acción, y el modo se decide al
+ * pintar la fila. */
 [data-panel-acciones='menu'] [data-accion-de-fila] {
     display: flex;
+    /* `start` y no `center`: con un rótulo de dos renglones, centrar deja el
+       icono a media altura del bloque de texto en vez de a la altura de la
+       primera línea, que es donde el ojo lo busca. */
+    align-items: flex-start;
     width: 100%;
-    align-items: center;
+    /* `size-7` de la clase base fija 1.75rem de alto, y con el rótulo en dos
+       renglones la segunda línea se salía del botón y se pintaba encima del
+       vecino. No se veía con `nowrap`, que garantizaba una sola línea: el alto
+       fijo y el recorte se tapaban el uno al otro. El mínimo se queda como
+       suelo del área pulsable. */
+    height: auto;
+    min-height: 1.75rem;
     justify-content: flex-start;
     gap: 0.625rem;
     border-radius: 0.375rem;
     padding: 0.375rem 0.625rem;
     font-size: 0.875rem;
     line-height: 1.25rem;
+    /* Alto libre: el rótulo envuelve en vez de recortarse.
+     *
+     * Antes iba con `nowrap` y elipsis, y eso se comía justo lo que distingue
+     * una fila de otra. Medido en una aplicación real contra los 152px útiles
+     * del panel: un rótulo de «Ver la ficha de» + nombre completo pasa de 300px
+     * con un nombre largo y se queda en 190 con uno corto — y ese largo no lo
+     * decide el código sino el dato, porque el rótulo lleva el nombre dentro.
+     * La elipsis cortaba justo por ahí y dejaba cuatro renglones idénticos.
+     *
+     * El panel no tiene alto fijo, así que dos renglones caben sin pelearse con
+     * nada. */
+    text-align: start;
+    white-space: normal;
 }
 
+/* De `aria-label` por defecto, que cada botón ya lleva. */
 [data-panel-acciones='menu'] [data-accion-de-fila]::after {
     content: attr(aria-label);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    text-align: start;
+}
+
+/* Y de `data-rotulo` cuando la acción lo declara, porque el nombre accesible y
+ * el rótulo visible no tienen por qué ser el mismo texto (LDT-46). El caso que
+ * lo destapó: un control deshabilitado cuyo `aria-label` explica POR QUÉ no se
+ * puede pulsar —«No se puede invitar · esta cuenta no tiene correo»— mientras
+ * el rótulo sólo nombra la cosa —«Sin correo guardado»—. Leyendo el aria, esa
+ * entrada del menú pasaba de 120 a 285px. */
+[data-panel-acciones='menu'] [data-accion-de-fila][data-rotulo]::after {
+    content: attr(data-rotulo);
 }
 
 /* ── Cuadrícula: se reconoce ───────────────────────────────────────────── */

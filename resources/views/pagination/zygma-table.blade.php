@@ -16,8 +16,8 @@
     $current = $paginator->currentPage();
     $last = $paginator->lastPage();
 
-    // Cada tabla pagina con su propio nombre para no pisarse con la de al lado.
-    // El paginador ya lo sabe, así que la vista se lo pregunta en vez
+    // Cada tabla pagina con su propio nombre para no pisarse con la de al lado
+    // (LDT-23). El paginador ya lo sabe, así que la vista se lo pregunta en vez
     // de asumir `'page'`: sin esto los botones movían el paginador equivocado.
     $pageName = $paginator->getPageName();
 
@@ -52,7 +52,7 @@
 @endphp
 
 <nav role="navigation" aria-label="{{ __('Pagination Navigation') }}"
-    class="inline-flex overflow-hidden rounded-lg border border-line bg-panel">
+    class="zygma-table-paginador inline-flex overflow-hidden rounded-lg border border-line bg-panel">
 
     {{-- Primera. Se esconde en móvil: con «anterior» a un toque, el salto al
          extremo es un cuarto botón que nadie busca en esa anchura. --}}
@@ -72,7 +72,7 @@
     @endif
 
     {{-- Móvil: posición en palabras. --}}
-    <span class="{{ $divider }} flex items-center px-3 text-sm text-content-muted tabular-nums sm:hidden">
+    <span class="zygma-table-posicion {{ $divider }} flex items-center justify-center px-3 text-sm text-content-muted tabular-nums sm:hidden">
         {{ __('zygma-tables::table.page_of', ['current' => $current, 'last' => $last]) }}
     </span>
 

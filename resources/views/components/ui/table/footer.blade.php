@@ -19,7 +19,8 @@
 ])
 
 @if ($rows->total() > 0)
-    <div class="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <div class="zygma-table-tarjeta">
+    <div class="zygma-table-pie mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 
         {{-- Una sola frase: cuántas filas ves, de cuántas hay. El selector va
              dentro porque es el número del que habla la frase.
@@ -57,5 +58,6 @@
              traía sus propios grises, ajenos al tema. --}}
         {{ $rows->links('zygma-tables::pagination.zygma-table') }}
 
+    </div>
     </div>
 @endif

@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
  * 2. El id llega al navegador por `Js::from()`, nunca interpolado a pelo.
  *
  * `ContactosTableTest` prueba lo mismo de extremo a extremo con un módulo real;
- * esto es la versión barata que cubre los formatos que ningún modelo usa.
+ * esto es la versión barata que cubre los formatos que ningún modelo usa (LDT-6).
  */
 class ClaveDeFilaTest extends TestCase
 {
@@ -45,7 +45,7 @@ class ClaveDeFilaTest extends TestCase
      *
      * Lo que sí vive aquí es la mitad del mismo problema que sí es del motor:
      * que la clave llegue al navegador entrecomillada. Sin eso, el clic muere
-     * en el cliente y las firmas no llegan a importar.
+     * en el cliente y las firmas no llegan a importar (LDT-6).
      */
 
     /**

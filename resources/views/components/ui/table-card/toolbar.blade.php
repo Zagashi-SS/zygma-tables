@@ -11,12 +11,12 @@
 --}}
 @props(['active' => 0])
 
-<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+<div class="zygma-table-barra flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
     <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         {{ $slot }}
     </div>
 
-    <div class="flex shrink-0 flex-wrap items-center gap-2">
+    <div class="flex min-w-0 flex-wrap items-center gap-2">
         {{ $actions ?? '' }}
     </div>
 </div>

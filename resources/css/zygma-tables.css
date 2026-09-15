@@ -1,0 +1,47 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * El CSS del motor, en una sola puerta.
+ *
+ * **Esto es el contrato público.** El consumidor escribe una línea:
+ *
+ *     @import "../../vendor/zygma/tables/resources/css/zygma-tables.css";
+ *
+ * y las hojas de dentro pasan a ser detalle interno. Importarlas una a una
+ * sigue funcionando, pero es ir por cuenta propia: el día que el paquete añada
+ * una, no llega.
+ *
+ * ── Por qué existe ──
+ *
+ * Porque el fallo de no tenerlo es MUDO. Con las hojas importadas una a una, el
+ * paquete añade una y el consumidor no se entera: el import no está, la regla
+ * no se aplica y nada falla. La función simplemente no existe.
+ *
+ * Dos casos reales de la misma semana, los dos encontrados mirando la pantalla
+ * y no por un error (LDT-53):
+ *
+ *   un consumidor  se dejó `_acciones.css` al actualizar, y el menú de acciones
+ *               volvió a los cuadrados sin rótulo que LDT-43 existía para
+ *               arreglar.
+ *   el sandbox  importaba cinco de seis y se dejaba `_movil.css` —el responsive
+ *               entero—. Peor todavía: la ausencia se disfrazó de otra cosa y
+ *               se escribió un ticket correcto sobre la causa equivocada.
+ *
+ * ── El orden no es alfabético ──
+ *
+ * Las pieles primero, cada una con su caja; después lo transversal, que las
+ * tres comparten; y el responsive al final, porque sus `@container` tienen que
+ * poder pisar lo que las pieles fijan. Cambiar este orden cambia quién gana.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+/* Las tres cajas. */
+@import "./_table-full.css";
+@import "./_table-fit.css";
+@import "./_table-card.css";
+
+/* Transversal: vale en las tres. */
+@import "./_scroll.css";
+@import "./_acciones.css";
+
+/* Y el responsive, al final para poder soltar lo que las pieles fijan. */
+@import "./_movil.css";

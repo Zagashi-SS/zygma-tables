@@ -52,7 +52,7 @@ trait HasTable
      * puede cerrarse con `#[Locked]` como las preferencias: llega del navegador
      * por diseño. Y sin techo, un `$set('quantity', 1000000)` desde el payload
      * pide un millón de filas a la base y las hidrata a modelos — un servidor
-     * caído con un clic, sin necesidad de permiso ninguno.
+     * caído con un clic, sin necesidad de permiso ninguno (LDT-28).
      *
      * Cien es lo que ofrece el selector del pie. Se sobrescribe donde de verdad
      * haga falta más, que es la misma forma —y por la misma razón— que
@@ -70,7 +70,7 @@ trait HasTable
      *   resize  estirarlas por el mango de la cabecera
      *   pinRow  fijar una fila arriba (sólo con `HasPinnedRow`)
      *
-     * Existe porque antes tres de esas cinco colgaban de `width()`: el
+     * Existe porque hasta LDT-36 tres de esas cinco colgaban de `width()`: el
      * mango y el chinche sólo aparecen en tablas con anchos declarados, así
      * que la única forma de quitarlos era renunciar a los anchos. Una decisión
      * de maquetación arrastraba dos de interacción, y un producto que quiere
@@ -79,7 +79,7 @@ trait HasTable
      * Apagar uno no es sólo dejar de pintar el control: los métodos que
      * escriben la preferencia rechazan la llamada, porque las cinco
      * propiedades son públicas y llegan del payload aunque ninguna vista las
-     * enlace. El botón se quita, la puerta también.
+     * enlace. El botón se quita, la puerta también (LDT-28).
      *
      * @return array<int, string>
      */
@@ -114,7 +114,8 @@ trait HasTable
      * Por qué columnas se ordena, en orden de prioridad.
      *
      * Una lista y no un solo criterio: «por categoría, y dentro de cada una por
-     * precio» es un caso corriente que con un criterio obliga a mirar dos veces.
+     * precio» es un caso corriente que con un criterio obliga a mirar dos veces
+     * (LDT-11).
      *
      * Hacia dentro esto es **siempre** una lista. Lo que acepta las dos formas
      * es `normalizarSort()`, y sólo en el borde donde importa: `defaultSort()`,
@@ -141,7 +142,7 @@ trait HasTable
      * componente más el de la propiedad. Eso es lo que hace innecesario el
      * `setTableName()` de rappasoft: la identidad que allí había que escribir a
      * mano —y que con su default compartido hacía que dos tablas se pisaran—
-     * aquí la da la clase.
+     * aquí la da la clase (LDT-18).
      *
      * Se recuerda esto y no el orden ni los filtros: esconder una columna es
      * decir cómo quieres ver la tabla, y rehacerlo en cada visita cansa.
@@ -153,8 +154,8 @@ trait HasTable
      * desde métodos que ya comprueban el índice contra `columns()`. Sin el
      * candado esas comprobaciones eran salteables —un `$set('hiddenColumns',
      * ['action'])` escondía la columna que `toggleColumn()` protege— y la
-     * basura que colara se quedaba en la sesión hasta «restablecer vista».
-     * Con él, Livewire rechaza la escritura del cliente de plano, y
+     * basura que colara se quedaba en la sesión hasta «restablecer vista»
+     * (LDT-28). Con él, Livewire rechaza la escritura del cliente de plano, y
      * el guardia del método deja de ser la única defensa.
      *
      * @var array<int, string>
@@ -164,11 +165,24 @@ trait HasTable
     public array $hiddenColumns = [];
 
     /**
+     * El índice de la columna por la que se agrupa, o cadena vacía.
+     *
+     * Es preferencia de quien mira, como esconder o fijar columnas, así que
+     * sobrevive a la recarga. A diferencia de ellas NO va con `#[Locked]`:
+     * esas se escriben desde métodos que validan, y ésta se enlaza con
+     * `wire:model` desde el selector, así que el cliente tiene que poder
+     * escribirla. Su aduana es `activeGroup()`, que la contrasta con las
+     * columnas que declaran `groupable()` (LDT-28).
+     */
+    #[Session]
+    public string $groupBy = '';
+
+    /**
      * Anchos que el usuario ha ajustado arrastrando, en píxeles.
      *
      * El ancho de fábrica lo pone `Column::width()`; esto lo sustituye cuando
      * alguien lo mueve, y se recuerda por el mismo camino que las columnas
-     * ocultas.
+     * ocultas (LDT-17, LDT-18).
      *
      * @var array<string, int>
      */
@@ -199,7 +213,7 @@ trait HasTable
      *
      * Se recuerda por el mismo motivo que las ocultas, los anchos y las
      * fijadas: mover una columna de sitio es decir cómo quieres ver la tabla,
-     * no una pregunta sobre los datos de ahora.
+     * no una pregunta sobre los datos de ahora (LDT-26).
      *
      * Guarda el orden resultante, no los movimientos, y se aplica de forma
      * tolerante: un índice que ya no existe se ignora solo, y una columna que
@@ -242,7 +256,7 @@ trait HasTable
      * Livewire indexa la paginación por `$pageName` con default `'page'` para
      * todos, así que dos tablas en la misma pantalla comparten el parámetro:
      * paginar una movía la otra, y el enlace que compartías llevaba la página
-     * de la que no era.
+     * de la que no era (LDT-23).
      *
      * El nombre lo deriva la clase y no lo escribe nadie, que es la misma
      * decisión que se tomó al descartar el `setTableName()` de rappasoft: su
@@ -259,7 +273,7 @@ trait HasTable
         // La convención de la casa es `{Plural}Table`, y de ahí sale el nombre.
         // Pero un proyecto que llame `Index` a todas sus tablas —la regla vieja
         // del boilerplate, `App\Livewire\App\{Dominio}\{Modulo}\Index`—
-        // obtendría `index-page` en todas: el mismo choque de nombres otra vez, ahora
+        // obtendría `index-page` en todas: el choque de LDT-23 otra vez, ahora
         // por construcción y en cada pantalla con dos tablas. Cuando la clase no
         // nombra el módulo, lo nombra su carpeta.
         $nombre = $clase === 'Index'
@@ -276,7 +290,7 @@ trait HasTable
      * `paginate($this->quantity)` sin más compila, se ve bien y pagina contra
      * `?page=` —o sea, deshace el arreglo sin que nada falle— y eso es
      * exactamente la clase de requisito que este trait evita: uno que sólo se
-     * manifiesta al montar la segunda tabla.
+     * manifiesta al montar la segunda tabla (LDT-23).
      *
      * @return LengthAwarePaginator<int, Model>
      */
@@ -302,10 +316,26 @@ trait HasTable
 
         // Y si el componente selecciona filas, la selección se cae con ellas:
         // «todas las que coinciden» significaría otro conjunto con otros
-        // filtros, y una acción masiva no debe cambiar de alcance sola.
+        // filtros, y una acción masiva no debe cambiar de alcance sola (LDT-4).
         if (method_exists($this, 'clearSelection')) {
             $this->clearSelection();
         }
+    }
+
+    /**
+     * Los filtros, para que la vista los pinte sin declararlos otra vez.
+     *
+     * `filters()` es `protected` porque declararlos es cosa del componente,
+     * pero LEERLOS es cosa de la vista: sin esto, cada piel escribe a mano un
+     * `<x-ui.table.filter-select>` por filtro, con su rótulo y sus opciones
+     * repetidos — y una vista que no es una tabla no tiene dónde escribirlos
+     * (LDT-40).
+     *
+     * @return array<int, Filter>
+     */
+    public function tableFilters(): array
+    {
+        return $this->filters();
     }
 
     public function clearFilters(): void
@@ -358,7 +388,7 @@ trait HasTable
      * al paginar o filtrar. Sin acotar se dispara con **cualquier** petición del
      * componente, marcar una casilla incluida, y ahí no cambia ninguna fila: lo
      * único que se ve es la tabla bajando al 60% y volviendo, o sea un parpadeo
-     * justo donde el atenuado venía a evitarlo.
+     * justo donde el atenuado venía a evitarlo (LDT-21).
      *
      * La lista sale de los filtros declarados y no de una enumeración a mano
      * porque a mano se pudre en cuanto alguien añade el filtro siguiente —el
@@ -372,7 +402,7 @@ trait HasTable
         return implode(',', [
             'search',
             'quantity',
-            // Los dos: `sortBy()` es como ordena la cabecera ahora, y
+            // Los dos: `sortBy()` es como ordena la cabecera desde LDT-11, y
             // `sort` sigue siendo alcanzable con `$set` desde la chapa de orden.
             'sortBy',
             'sort',
@@ -497,7 +527,7 @@ trait HasTable
      * Una columna puede esconderse por dos motivos —lo dice su `hiddenIf()` o
      * lo pidió el usuario en el selector— y a la tabla le da igual cuál: sólo
      * necesita saber si se dibuja. Lo que no se pierde es la declaración, que
-     * es lo que mantiene válidos los bloques `@cell`.
+     * es lo que mantiene válidos los bloques `@cell` (LDT-15).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -580,7 +610,7 @@ trait HasTable
      * La segunda fijada arranca donde acaba la primera, así que su
      * desplazamiento es la suma de los anchos anteriores. Se calcula aquí y no
      * en la vista porque depende del ancho que el usuario haya arrastrado
-     *, y ése ya está resuelto unas líneas más arriba.
+     * (LDT-17), y ése ya está resuelto unas líneas más arriba.
      *
      * Una columna sin ancho declarado no se puede fijar: su medida la decide el
      * navegador al pintar, y sin saberla no hay forma de decir dónde empieza la
@@ -724,7 +754,7 @@ trait HasTable
             // siendo alcanzable desde el payload. Fijar una columna sin ancho
             // deja al motor sin saber dónde acaba, y las siguientes se
             // desplazan sobre una medida que no existe: se solapan. Es el
-            // mismo patrón de «el botón se quita, la puerta también», aquí en su versión visual.
+            // mismo patrón que cerró LDT-28, aquí en su versión visual.
             if (! $column->hasWidth() || $index === 'action') {
                 return;
             }
@@ -972,8 +1002,122 @@ trait HasTable
     protected function applyTable(Builder $query): Builder
     {
         return $this->applySort(
-            $this->applyFilters($this->applySearch($this->applyAggregates($this->applyEagerLoads($query))))
+            $this->applyGroup(
+                $this->applyFilters($this->applySearch($this->applyAggregates($this->applyEagerLoads($query))))
+            )
         );
+    }
+
+    /**
+     * La columna por la que se agrupa ahora, o `null`.
+     *
+     * Aquí pasa la aduana: `$groupBy` es pública y llega del navegador, así
+     * que solo vale un índice que además declare `groupable()`. Un índice de
+     * una columna que existe pero no se ofrece para agrupar se descarta igual
+     * que uno inventado (LDT-28).
+     */
+    public function activeGroup(): ?Column
+    {
+        if ($this->groupBy === '') {
+            return null;
+        }
+
+        foreach ($this->columns() as $column) {
+            if ($column->index === $this->groupBy && $column->isGroupable()) {
+                return $column;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Las columnas que se ofrecen para agrupar, para pintar el selector.
+     *
+     * @return array<int, array{index: string, label: string, icon: ?string}>
+     */
+    public function groupableColumns(): array
+    {
+        $columnas = [];
+
+        foreach ($this->columns() as $column) {
+            if ($column->isGroupable()) {
+                $columnas[] = [
+                    'index' => $column->index,
+                    'label' => $column->label,
+                    'icon' => $column->iconName(),
+                ];
+            }
+        }
+
+        return $columnas;
+    }
+
+    /**
+     * Ordena por la clave del grupo para que sus filas queden contiguas.
+     *
+     * Va ANTES de `applySort()` a propósito: `orderBy()` acumula, así que el
+     * resultado es «la clave del grupo primero, el orden que el usuario eligió
+     * dentro». Al revés, el orden del usuario partiría los grupos y el motor
+     * pintaría un encabezado por fila.
+     *
+     * El motor NO reordena al pintar: solo detecta que la clave cambió. Si
+     * alguien agrupa sin pasar por aquí, la tabla sale con un encabezado cada
+     * pocas filas, que es la señal de que falta este orden.
+     */
+    protected function applyGroup(Builder $query): Builder
+    {
+        $columna = $this->activeGroup();
+
+        return $columna === null
+            ? $query
+            : $query->orderBy($columna->groupKey());
+    }
+
+    /**
+     * Cuántas filas tiene cada grupo EN TODO EL CONJUNTO, no en la página.
+     *
+     * Es la diferencia entre un encabezado que informa y uno que miente. Con
+     * 25 por página, agrupar la colección ya paginada da «Nu (3)» cuando Nu
+     * tiene doce, y nada avisa: el número se lee como el tamaño del grupo.
+     *
+     * La consulta se clona y se le quitan tres cosas:
+     *
+     * - **El orden.** Un `GROUP BY` con el `ORDER BY` de la tabla pide que la
+     *   columna ordenada esté agrupada, y en Postgres eso es un error y no un
+     *   aviso.
+     * - **El límite y el desplazamiento.** `paginateTable()` los deja puestos
+     *   en la consulta que recibe, así que agregar sobre ella cuenta la
+     *   ventana de la página. En la página 2 el desplazamiento vale 25, se
+     *   aplica sobre las CUATRO filas del agregado y el resultado es vacío: la
+     *   tabla se quedaba sin ningún conteo a partir de la segunda página.
+     *
+     * `reorder()` solo limpia lo primero, así que los otros dos se quitan del
+     * constructor de abajo — no hay un `unlimit()`.
+     *
+     * @return array<array-key, int> clave del grupo => total
+     */
+    public function groupCounts(Builder $query): array
+    {
+        $columna = $this->activeGroup();
+
+        if ($columna === null) {
+            return [];
+        }
+
+        $clave = $columna->groupKey();
+
+        $consulta = (clone $query)->reorder();
+        $consulta->getQuery()->limit = null;
+        $consulta->getQuery()->offset = null;
+
+        return $consulta
+            ->select($clave)
+            ->selectRaw('count(*) as total')
+            ->groupBy($clave)
+            ->pluck('total', $clave)
+            ->map(fn ($total): int => (int) $total)
+            ->all();
     }
 
     /**
@@ -982,7 +1126,8 @@ trait HasTable
      * `Column::make('Categoría', 'category.name')` ya dice que necesita
      * `category`; escribir el `with()` a mano en `render()` era repetir esa
      * información, y olvidarlo no rompía nada visible: la tabla pintaba igual y
-     * hacía una consulta por fila. Un N+1 que sólo se nota en producción.
+     * hacía una consulta por fila. Un N+1 que sólo se nota en producción
+     * (LDT-13).
      *
      * `with()` es acumulativo y no duplica, así que un componente puede seguir
      * escribiendo el suyo —con restricciones, por ejemplo— sin que estorbe.
@@ -1007,7 +1152,7 @@ trait HasTable
      *
      * Van primero porque el orden puede apoyarse en su alias: `sortable()`
      * sobre una columna agregada ordena por un nombre que sólo existe si el
-     * agregado ya está en la consulta.
+     * agregado ya está en la consulta (LDT-3).
      */
     protected function applyAggregates(Builder $query): Builder
     {
@@ -1023,7 +1168,7 @@ trait HasTable
      *
      * El valor no se configura: sale de la convención `filter*`, la misma que
      * ya gobierna `clearFilters()` y el reseteo de página. `Filter::make('Rol',
-     * 'role')` lee de `$filterRole`.
+     * 'role')` lee de `$filterRole` (LDT-1).
      */
     protected function applyFilters(Builder $query): Builder
     {
@@ -1358,7 +1503,7 @@ trait HasTable
      *
      * Existe porque con una lista la cabecera ya no puede escribir el orden con
      * un `$set` de una línea sin duplicar aquí la validación. Con un solo
-     * criterio sí podía, y por eso antes este método no hacía falta.
+     * criterio sí podía, y por eso hasta LDT-11 este método no hacía falta.
      *
      * Clic simple reemplaza: es lo que espera quien no sabe que el orden
      * anidado existe. Añadir es un gesto aparte y explícito.
@@ -1469,7 +1614,7 @@ trait HasTable
      *
      * La vía para deshacer parte de un orden anidado sin rehacerlo entero, y la
      * única que existe sin ratón ni `shift`: la cadena se opera desde la chapa
-     * de la barra, no desde la cabecera.
+     * de la barra, no desde la cabecera (LDT-11).
      *
      * Quitar el último no deja la tabla sin orden: `applySort()` cae al
      * declarado, que es lo que garantiza que paginar sea estable.
@@ -1565,7 +1710,7 @@ trait HasTable
      */
     protected function changesResultSet(string $property): bool
     {
-        return in_array($property, ['search', 'quantity'], true)
+        return in_array($property, ['search', 'quantity', 'groupBy'], true)
             || str_starts_with($property, 'filter');
     }
 

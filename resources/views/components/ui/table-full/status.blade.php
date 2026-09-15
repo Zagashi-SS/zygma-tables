@@ -9,7 +9,7 @@
     conjunto se habla. Por eso vive en la barra y no en el panel.
 
     El rótulo se recorta y los botones no: es el único texto prescindible de la
-    franja, y sin eso el desborde se lo comía el botón de crear.
+    franja, y sin eso el desborde se lo comía el botón de crear (LDT-20).
 --}}
 @props([
     'show' => false,

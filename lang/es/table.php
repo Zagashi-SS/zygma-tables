@@ -1,6 +1,18 @@
 <?php
 
 return [
+    'region' => 'Tabla de datos · se desplaza en horizontal',
+    'card' => [
+        'expand' => 'Ver el detalle de :row',
+    ],
+    'group' => [
+        'label' => 'Agrupar',
+        'hint' => 'Juntar las filas por un atributo',
+        'none' => 'Sin agrupar',
+        'empty' => 'Sin asignar',
+        'select' => 'Seleccionar el grupo :group',
+        'count' => '{1} :count fila|[2,*] :count filas',
+    ],
     'actions' => [
         'edit' => 'Editar',
         'delete' => 'Eliminar',
@@ -26,7 +38,12 @@ return [
         ],
         'cancel' => 'Cancelar',
     ],
-    'new' => 'Nuevo :model',
+    // «Añadir» y no «Nuevo»: el rótulo interpola el nombre del modelo y el
+    // adjetivo tendría que concordar con su género — «Nuevo cuenta», «Nuevo
+    // orden»—. Un verbo no concuerda con nada, así que sirve para los dos sin
+    // que el paquete tenga que saber el género de una palabra que no es suya
+    // (LDT-41).
+    'new' => 'Añadir :model',
     'scope' => [
         'all' => 'Todas',
         'title' => 'Buscar en',
@@ -76,9 +93,11 @@ return [
     'select_row' => 'Seleccionar esta fila',
     'resize' => 'Cambiar el ancho de :column',
     'columns' => 'Columnas',
+    'columns_hint' => 'Elegir qué columnas se ven',
     'columns_reset' => 'Mostrar todas',
     'column_actions' => 'Acciones',
     'filters' => 'Filtros',
+    'filters_hint' => 'Acotar lo que se ve',
     'active' => 'activo|activos',
     'clear_one' => 'Quitar el filtro :filter',
     'clear' => 'Limpiar filtros',

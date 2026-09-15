@@ -14,7 +14,7 @@
 
     Va dentro y no al lado por dos razones: el ámbito pertenece a la búsqueda,
     no a la barra, y una tabla ancha ya tuvo problemas de desborde en la franja
-    con un control suelto de más.
+    con un control suelto de más (LDT-20).
 
     **Enseña siempre a qué está acotado**, y ese es todo el punto: un ámbito
     recordado en algún sitio devolvería «ningún registro coincide» sobre algo que
@@ -56,7 +56,8 @@
 >
     {{-- Con caja, la mitad derecha de un control partido: el filete que lo parte
          es su borde izquierdo, no el derecho del campo, porque dos bordes
-         contiguos pintan 2px. Mismo recurso que «seleccionar todo» y «masivas».
+         contiguos pintan 2px. Mismo recurso que «seleccionar todo» y «masivas»
+         (LDT-19).
 
          A sangre, una celda más de la franja: la copia del botón de filtros de
          esa barra, que hace lo mismo —abrir un panel— y tiene que verse igual. --}}

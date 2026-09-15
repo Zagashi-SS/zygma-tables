@@ -9,9 +9,13 @@
     // `null` decide solo: iconos a la vista hasta tres, menú a partir de ahí.
     // Se fuerza con 'inline', 'menu' o 'reveal'.
     'mode'              => null,
-    // Enciende el chinche que fija la fila arriba. Lo pide la tabla,
+    // Enciende el chinche que fija la fila arriba (LDT-27). Lo pide la tabla,
     // porque depende de que su componente use `HasPinnedRow`.
     'pinnable'          => false,
+    // Cuántos controles pinta la celda AL LADO de este componente y no dentro:
+    // un interruptor de estado, una chapa accionable, un contador. Entran en la
+    // cuenta que decide el modo porque entran en lo que el usuario ve.
+    'extra'             => 0,
 ])
 @php
     $isTrashed = $softDeletes && method_exists($row, 'trashed') && $row->trashed();
@@ -29,8 +33,17 @@
     // permisos del usuario y si está o no en la papelera deciden cuáles
     // aparecen. Las del slot se cuentan ya renderizadas, por el marcador que
     // deja `<x-ui.table.action>`.
+    //
+    // `extra` es lo que la celda pinta al lado y este componente no puede ver.
+    // Se declara con un número en vez de leerse del DOM porque en Blade no hay
+    // ancestro: el componente se renderiza antes de saber dónde lo pusieron.
+    // Sin ese número, una celda con un interruptor al lado cuenta tres y elige
+    // iconos sueltos mientras el usuario ve cuatro, que es justo el escenario
+    // que el corte de tres existe para evitar. El fallo es mudo: la tabla se ve
+    // «bien» y sólo se nota contando los glifos a ojo.
     $propias = substr_count($slot->toHtml(), 'data-accion-de-fila');
     $visibles = $propias
+        + max(0, (int) $extra)
         + ($pinnable ? 1 : 0)
         + ($puedeEditar ? 1 : 0)
         + ($puedeBorrar ? 1 : 0)
@@ -54,7 +67,7 @@
             default => 'inline',
         };
 
-    // Comparación como cadena: la clave puede ser entera, UUID o ULID.
+    // Comparación como cadena: la clave puede ser entera, UUID o ULID (LDT-6).
     $filaFijada = $pinnable && (string) $row->getKey() === (string) ($this->pinnedRowKey ?? '');
     $boton = 'flex shrink-0 cursor-pointer items-center justify-center rounded-md p-1.5 transition-colors';
 @endphp
@@ -90,7 +103,7 @@
 
     El id viaja por `Js::from()` y no interpolado a pelo: Livewire evalúa el
     contenido de `wire:click` como expresión, así que una clave que no sea un
-    número muere en un SyntaxError antes de salir del navegador.
+    número muere en un SyntaxError antes de salir del navegador (LDT-6).
 
     Ojo al escribir dentro del `x-data`: Blade no sabe que un comentario de
     JavaScript es un comentario, así que un nombre de componente entre ángulos
@@ -118,7 +131,28 @@
 
         cerrar() {
             this.abierto = false;
-            this.$root.closest('table')?.style.removeProperty('--zygma-table-acciones');
+            this.publicarAncho(null);
+        },
+
+        // El ancho medido, al motor — y NO escribiéndoselo (LDT-52).
+        //
+        // Esta pieza es publicable: el consumidor la copia con
+        // `vendor:publish --tag=zygma-tables-chrome` y la edita. Hasta aquí subía
+        // por el DOM hasta el `<table>` del motor y le escribía ahí la variable,
+        // que además lee el servidor: `calcularDesplazamientos()` la mete en un
+        // `calc()` para el `left` de las columnas fijadas. O sea un lazo que
+        // salía del cromo, cruzaba el DOM y volvía a PHP por una vía que ningún
+        // contrato declaraba, y que al dejar de encontrar el nodo **no falla:
+        // deja de aplicar en silencio** y las fijadas se desplazan mal.
+        //
+        // El evento burbujea y no va por `window` a propósito: con dos tablas en
+        // la misma pantalla —`/dos-tablas`— uno global las movería a las dos.
+        // Burbujeando, muere en la caja de su propia tabla.
+        publicarAncho(ancho) {
+            this.$root.dispatchEvent(new CustomEvent('zygma-table-acciones', {
+                detail: { ancho },
+                bubbles: true,
+            }));
         },
 
         // En reposo la columna sólo guarda el hueco del interruptor. Al abrir
@@ -136,9 +170,11 @@
         // corta recortando el último icono.
         ensanchar() {
             const grupo = this.$refs.grupo;
+            // La celda sí se busca por el DOM: es el contenedor DENTRO del que
+            // vive esta pieza y lo que se le pregunta es su propio relleno, no
+            // se le escribe nada. Lo que no se hace es subir hasta el `<table>`.
             const celda = this.$root.closest('th, td');
-            const tabla = this.$root.closest('table');
-            if (! grupo || ! celda || ! tabla) return;
+            if (! grupo || ! celda) return;
 
             // Se suman las piezas, no el ancho de la celda. La celda en reposo
             // mide lo que pide la cabecera —«Acciones» es más ancho que un
@@ -175,7 +211,7 @@
 
             // Nunca por debajo del reposo: encogerse al abrir sería el peor de
             // los movimientos posibles.
-            tabla.style.setProperty('--zygma-table-acciones', Math.max(necesario, celda.offsetWidth) + 'px');
+            this.publicarAncho(Math.max(necesario, celda.offsetWidth));
         },
     }"
     x-id="['fila']"
@@ -209,6 +245,7 @@
                     :class="open && 'bg-panel-alt text-content'"
                 >
                     @svg('lucide-ellipsis-vertical', 'size-4')
+                    <span class="zygma-table-rotulo-pie" aria-hidden="true">{{ __('zygma-tables::table.actions.more') }}</span>
                 </button>
             </x-slot:trigger>
 
@@ -239,6 +276,7 @@
         :class="abierto && 'bg-panel-alt text-content'"
     >
         @svg('lucide-ellipsis-vertical', 'size-4')
+        <span class="zygma-table-rotulo-pie" aria-hidden="true">{{ __('zygma-tables::table.actions.more') }}</span>
     </button>
     @endif
 

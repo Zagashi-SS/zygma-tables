@@ -57,6 +57,12 @@ final class Column
     /** @var array{function: string, relation: string, column: string}|null */
     private ?array $aggregate = null;
 
+    private bool $groupable = false;
+
+    private ?string $groupKey = null;
+
+    private ?string $groupLabel = null;
+
     private function __construct(
         public readonly string $label,
         public readonly string $index,
@@ -72,7 +78,7 @@ final class Column
      *
      * No es ordenable porque no se declara `sortable()`, sin más: el motor no
      * trata `action` como un índice especial. (Con `x-ts-table` sí lo era, de
-     * ahí que este comentario dijera otra cosa durante un tiempo.)
+     * ahí que este comentario dijera otra cosa hasta LDT-8.)
      *
      * Los botones no salen de `data_get()`: los pinta siempre la vista, así que
      * viene con `cell()` puesto.
@@ -124,7 +130,7 @@ final class Column
      * Sin argumento busca contra su propio índice; con una cadena, contra otra
      * columna de la tabla. Con un closure la búsqueda la escribe el componente:
      * es la salida para relaciones y concatenaciones, que no caben en un
-     * `orWhere`.
+     * `orWhere` (LDT-2).
      *
      * El closure recibe la consulta ya agrupada, así que debe encadenar con
      * `orWhere*` para sumarse al OR de la búsqueda y no reemplazarlo.
@@ -135,6 +141,49 @@ final class Column
         $this->searchUsing = $column;
 
         return $this;
+    }
+
+    /**
+     * Permite agrupar la tabla por esta columna.
+     *
+     * `$key` es la columna de la tabla por la que se agrupa —la que hace las
+     * filas contiguas y por la que se cuenta—, y `$label` de dónde sale el
+     * rótulo del encabezado, con notación de punto. Sin argumentos, las dos
+     * son el índice:
+     *
+     * ```php
+     * Column::make('Banco', 'institution')->groupable('institution_id', 'institution.name')
+     * ```
+     *
+     * Son dos y no una porque agrupar por el rótulo es agrupar por un texto:
+     * dos instituciones que se llamen igual caerían en el mismo grupo, y una
+     * que se renombre partiría el suyo en dos. La clave es la identidad; el
+     * rótulo, cómo se lee.
+     */
+    public function groupable(?string $key = null, ?string $label = null): self
+    {
+        $this->groupable = true;
+        $this->groupKey = $key ?? $this->index;
+        $this->groupLabel = $label ?? $this->index;
+
+        return $this;
+    }
+
+    public function isGroupable(): bool
+    {
+        return $this->groupable;
+    }
+
+    /** La columna por la que agrupa · nunca se llama sin `isGroupable()`. */
+    public function groupKey(): string
+    {
+        return $this->groupKey ?? $this->index;
+    }
+
+    /** De dónde sale el rótulo del encabezado, con notación de punto. */
+    public function groupLabel(): string
+    {
+        return $this->groupLabel ?? $this->index;
     }
 
     /**
@@ -151,7 +200,7 @@ final class Column
      * De los 17 tipos de columna de rappasoft, `CountColumn`, `SumColumn`,
      * `AvgColumn` y su base `AggregateColumn` son cuatro subclases para esto
      * mismo. No son tipos de columna: son declaraciones de consulta, y por eso
-     * aquí son un método.
+     * aquí son un método (LDT-3).
      */
     public function counts(?string $relation = null): self
     {
@@ -251,7 +300,7 @@ final class Column
      *
      * Sale en la lista igual —para que se vea que existe— pero con la casilla
      * fija: esconder la que identifica la fila deja una tabla que no se puede
-     * leer, y esconder la de acciones, una que no se puede usar.
+     * leer, y esconder la de acciones, una que no se puede usar (LDT-12).
      *
      * El motor bloquea sola la primera columna y la de acciones. Esto es para
      * añadir otras: un importe, un estado, lo que ese módulo no puede perder.
@@ -275,7 +324,7 @@ final class Column
      * diseño y no una preferencia: una de botones estrechada deja los botones
      * fuera de la vista, y no hay forma obvia de deshacerlo.
      *
-     * La de acciones no se redimensiona nunca, sin declarar nada.
+     * La de acciones no se redimensiona nunca, sin declarar nada (LDT-17).
      */
     public function resizable(bool $resizable = true): self
     {
@@ -300,7 +349,8 @@ final class Column
      * Sigue **declarada**: `headers()` la entrega igual, marcada como oculta, y
      * eso es lo que permite que su bloque `@cell` siga en la vista sin quedar
      * huérfano. La alternativa —sacarla del array con `array_filter`— hacía que
-     * el motor no pudiera distinguir «no existe» de «hoy no se ve», y reventaba.
+     * LDT-9 no pudiera distinguir «no existe» de «hoy no se ve», y reventaba
+     * (LDT-15).
      *
      * El closure corre en cada render: que sea barato y no consulte la base.
      */
@@ -322,7 +372,7 @@ final class Column
      * Alcanza a la cabecera, a las celdas y al total del pie, porque los tres
      * hablan de lo mismo. Los números van a la derecha para poder compararlos
      * de un vistazo —las unidades quedan en la misma vertical—, y eso no es
-     * decisión de cada celda sino de la columna.
+     * decisión de cada celda sino de la columna (LDT-14).
      *
      * Sin declarar nada, izquierda.
      */
@@ -351,6 +401,12 @@ final class Column
         return $this;
     }
 
+    /** El icono declarado, si lo hay. Lo lee el encabezado de grupo (LDT-44). */
+    public function iconName(): ?string
+    {
+        return $this->icon;
+    }
+
     public function align(string $align): self
     {
         $this->align = $align;
@@ -362,7 +418,7 @@ final class Column
      * La celda la pinta la vista con `@cell('{index}', $row)`.
      *
      * Sin esto la tabla imprime `data_get($row, $index)` en texto plano. Con
-     * esto, la vista está obligada a traer el bloque: antes, quitar la
+     * esto, la vista está obligada a traer el bloque: hasta LDT-9, quitar la
      * columna y quitar el bloque daban el mismo silencio —una celda que no se
      * pinta y ningún aviso—, así que `columns()` no era la fuente de la verdad
      * de nada. Ahora lo es, y `x-zygma-table` lo hace cumplir en las dos
@@ -471,7 +527,7 @@ final class Column
         // encontrar "Ana", pero el operador que consigue eso cambia según el
         // motor —`ilike` en PostgreSQL, `like` en MySQL y SQLite— y escribirlo
         // a mano ataba el paquete a Postgres. Laravel elige por nosotros según
-        // la gramática de la conexión.
+        // la gramática de la conexión (LDT-7).
         $query->orWhereLike($this->searchColumn(), "%{$term}%");
     }
 
@@ -484,7 +540,7 @@ final class Column
      * Devuelve `null` cuando el índice no tiene puntos o cuando el modelo no
      * declara esa relación: un índice puede llevar punto sin ser una relación
      * —`data_get()` también entra en arrays— y encadenar un `with()` inventado
-     * revienta al cargar.
+     * revienta al cargar (LDT-13).
      */
     public function eagerLoad(Model $model): ?string
     {

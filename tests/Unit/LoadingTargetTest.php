@@ -32,7 +32,7 @@ class TargetTable
 }
 
 /**
- * El objetivo del atenuado de carga.
+ * El objetivo del atenuado de carga (LDT-21).
  *
  * Lo que se examina no es la cadena exacta sino la promesa: que los filtros
  * entren solos —a mano se olvidan— y que la selección nunca esté dentro, que

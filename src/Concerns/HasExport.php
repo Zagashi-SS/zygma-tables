@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Exportar a CSV lo que hay en la tabla.
+ * Exportar a CSV lo que hay en la tabla (LDT-5).
  *
  * CSV y no XLSX en el núcleo, a propósito: `fputcsv` viene con PHP, y el
  * contrato del motor es que no pide nada más que Laravel, PHP y Livewire.

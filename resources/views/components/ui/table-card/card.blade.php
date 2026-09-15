@@ -12,6 +12,6 @@
     de separación entre ellas, siempre el de abajo. Que cada franja se
     responsabilice del suyo es lo que evita el filete doble donde dos se juntan.
 --}}
-<div {{ $attributes->class(['overflow-hidden rounded-xl border border-line bg-panel']) }}>
+<div {{ $attributes->class(['zygma-table-tarjeta overflow-hidden rounded-xl border border-line bg-panel']) }}>
     {{ $slot }}
 </div>

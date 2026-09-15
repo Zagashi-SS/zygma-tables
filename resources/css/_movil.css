@@ -1,0 +1,843 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Las dos respuestas de una tabla a un contenedor estrecho (LDT-45)
+ *
+ * El corte va por `@container` y NO por ventana. Es la diferencia entre
+ * funcionar y no: una tabla dentro de un layout con menú lateral colapsable
+ * tiene un ancho propio que la ventana no conoce, y decidir por viewport es el
+ * fallo que Vuetify tiene abierto —«the table goes into mobile mode based on
+ * the viewport size, regardless of its own size»—.
+ *
+ * Cuál se aplica lo dice `data-movil`, que declara la tabla según su TAREA:
+ * comparar filas entre sí pide desplazarse; consultar un registro pide ficha.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+/* El contenedor es el envoltorio y NO la caja del scroll: una container query
+   estila descendientes, nunca a su propio contenedor. Con `container-type` en
+   la caja, ninguna regla podía soltarle la altura fija. */
+.zygma-table-caja {
+    container-type: inline-size;
+    container-name: zygma-table;
+}
+
+/* Y la card entera es el contenedor de su cromo. Se apilaba por ventana a
+   375px, y el corte real no es ése: a 430px de pantalla la card mide unos 340
+   y la fila «Columnas · Agrupar · Nueva cuenta» ya no cabe — el botón de alta
+   se salía por la derecha. Lo que decide es el ancho de la card. */
+.zygma-table-tarjeta {
+    container-type: inline-size;
+    container-name: tarjeta;
+}
+
+/* El contenedor es enfocable, así que su foco tiene que verse. */
+.zygma-table-scroll:focus-visible {
+    outline: 2px solid var(--ui-primary-500);
+    outline-offset: -2px;
+}
+
+/* ── A · Ficha ───────────────────────────────────────────────────────────────
+ *
+ * La cabecera se oculta con el patrón CLIP y no con `display: none`. No es un
+ * detalle: `display: none` saca los `<th>` del árbol de accesibilidad y con
+ * ellos la asociación cabecera-celda, que es el fallo que el propio equipo de
+ * GitLab documenta sobre su tabla apilada en producción. Con `clip` el
+ * `<th scope="col">` sigue ahí y la asociación nativa sobrevive; el `::before`
+ * es solo el rótulo VISIBLE — no se anuncia, porque lo anuncia la cabecera.
+ *
+ * La ficha colapsada enseña IDENTIDAD y ACCIONES. Las acciones no se colapsan
+ * nunca: es la regla que GitLab escribe para su tabla apilada —«so the actions
+ * can always be visible»— y el default que DataTables documenta como trampa,
+ * porque al caer de derecha a izquierda la primera que se pierde es justo la
+ * columna de acciones.
+ */
+@container zygma-table (max-width: 40rem) {
+    [data-movil='cards'] thead {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        clip: rect(0 0 0 0) !important;
+        white-space: nowrap !important;
+    }
+
+    [data-movil='cards'] table,
+    [data-movil='cards'] tbody,
+    [data-movil='cards'] tr,
+    [data-movil='cards'] td {
+        display: block;
+        width: auto !important;
+    }
+
+    /* La tabla suelta su ancho mínimo: en fichas no hay nada que desplazar, y
+       dejarlo puesto reintroduce el scroll horizontal que esto viene a quitar. */
+    [data-movil='cards'] table {
+        min-width: 0;
+    }
+
+    /* Y la caja suelta su altura. Las pieles con alto fijo —Cerrada, Ajustada—
+       lo declaran para que las franjas de arriba no empujen la tabla al
+       abrirse; en fichas eso deja una zona de scroll dentro del scroll de la
+       página, que en un móvil es una trampa: el dedo no sabe cuál de los dos
+       está moviendo.
+       Medido: con `--zygma-table-alto: calc(100dvh - 20.25rem)` en una pantalla
+       de 812px, la caja se quedaba en 488 mientras las fichas seguían por
+       debajo. */
+    [data-movil='cards'].zygma-table-scroll {
+        height: auto !important;
+        max-height: none !important;
+        overflow-y: visible;
+    }
+
+    [data-movil='cards'] tbody tr {
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        border: 1px solid var(--ui-line);
+        border-radius: 0.75rem;
+        margin: 0.5rem;
+        /* En variable porque cada sección del despliegue la sangra para que su
+           filete llegue al borde de la card. Cambiarla en un sitio y no en el
+           otro descuadra las dos cosas a la vez. */
+        --ficha-aire: 0.75rem;
+        --ficha-aire-v: 0.625rem;
+        /* El hueco de la derecha lo marca el chevrón; las acciones viven abajo,
+           en el despliegue. Sin él, un nombre largo le pasa por debajo. */
+        padding: var(--ficha-aire-v) var(--ficha-aire);
+        /* La card recorta: es lo que hace que el pie embebido herede sus
+           esquinas sin que cada botón tenga que declarar su radio. Redondear
+           el primero y el último a mano obligaría a acertar cuál es cuál en un
+           marcado que el consumidor decide, y a repetir el radio en dos
+           sitios que luego divergen. */
+        overflow: hidden;
+        background-color: var(--ui-panel);
+    }
+
+    /* Las filas alternas pierden su tinte: en una lista de fichas separadas por
+       margen, alternar el fondo se lee como dos clases de registro y no como
+       filas pares e impares. */
+    [data-movil='cards'] tbody tr {
+        background-image: none;
+    }
+
+    /* La identidad manda y deja sitio al chevrón. El `min-height` es el suelo
+       de un objetivo táctil —24px—, no el alto de un botón: quien manda es el
+       contenido, y una identidad de dos renglones crece con él. */
+    [data-movil='cards'] td[data-identidad] {
+        padding: 0 1.75rem 0 0;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        min-height: 1.5rem;
+        display: flex;
+        align-items: center;
+    }
+
+    /* Quien la vuelve flex es esta hoja, así que es esta hoja la que tiene que
+       dejar encoger a lo que había dentro. Un `min-width: auto` —el que trae
+       cualquier ítem flex— impide que el hijo baje de su ancho de contenido, y
+       con él ningún `truncate` llega a actuar: medido a 320px de pantalla, un
+       envoltorio de nombre y apodo pedía 243px dentro de una celda de 218 y se
+       salía 25 por la derecha de la ficha.
+
+       Va sobre el hijo directo y no sobre el texto: quien escribe la celda ya
+       acota lo suyo —`min-w-0` en la columna de renglones—, y lo que no puede
+       saber es que su envoltorio pasó a ser ítem flex de una caja ajena. */
+    [data-movil='cards'] td[data-identidad] > * {
+        min-width: 0;
+    }
+
+    /* La casilla de selección no tiene rótulo —no es una columna declarada, la
+       pinta la tabla— así que no es un par: se queda a la vista, delante de la
+       identidad, que es donde se espera poder marcar la ficha.
+       
+       Se acota a las filas de DATOS. El separador de grupo tampoco lleva
+       rótulo en sus celdas —no son columnas— y sin acotar caían aquí las dos:
+       fuera de flujo, dejando el separador en 0px de alto con su texto
+       invisible. */
+    [data-movil='cards'] tbody tr:not([data-grupo]) td:not([data-label]) {
+        position: absolute !important;
+        top: 0.625rem;
+        left: var(--ficha-aire);
+        padding: 0;
+        width: auto !important;
+    }
+
+    [data-movil='cards'] tbody tr:not([data-grupo]):has(td:not([data-label])) td[data-identidad] {
+        padding-left: 2rem;
+    }
+
+    /* Lo demás son pares rótulo/valor, escondidos hasta desplegar. */
+    [data-movil='cards'] td[data-label]:not([data-identidad]):not([data-acciones]) {
+        display: none;
+        /* `padding-block` y no `padding` en corto: el atajo anula el
+           `padding-inline` con el que cada sección sangra el aire de la card,
+           y encima gana por especificidad. El síntoma es mudo —el filete sigue
+           llegando al borde— pero el dato se pega al filo. */
+        padding-block: 0.5rem;
+        border-top: 1px solid var(--ui-line);
+    }
+
+    /* El primero no lleva filete: ya lo pone la cabecera justo encima. */
+    [data-movil='cards'] tr[data-abierta] td[data-identidad] + td[data-label] {
+        border-top: 0;
+    }
+
+    /* El cuerpo es una tabla pequeña: rótulo a la izquierda, dato a la derecha,
+       una fila por columna y un filete entre ellas.
+       
+       El rótulo mide lo que mide —`flex` con `shrink: 0`— y no una fracción
+       fija del ancho. Ésa fue la trampa del primer intento: con
+       `minmax(5rem, 8rem)` sobre una ficha de 260px, «Parentesco» dejaba media
+       columna vacía y una CLABE de 18 dígitos partía en dos renglones al lado.
+       Aquí el dato se queda con todo lo que el rótulo no usa.
+       
+       Y se distinguen por PESO además de por color, porque en lo más estrecho
+       la ficha baja a 12px y el rótulo ya estaba ahí: sólo el tono los
+       separaba. */
+    [data-movil='cards'] tr[data-abierta] td[data-label]:not([data-identidad]):not([data-acciones]) {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        text-align: right;
+        font-weight: 500;
+        color: var(--ui-content);
+    }
+
+    [data-movil='cards'] tr[data-abierta] td[data-label]:not([data-identidad]):not([data-acciones])::before {
+        content: attr(data-label);
+        flex: 0 0 auto;
+        font-size: 0.75rem;
+        font-weight: 400;
+        line-height: 1.4;
+        text-align: left;
+        color: var(--ui-content-subtle);
+    }
+
+    /* Lo que el dato lleve dentro se alinea a la derecha con él: sin esto, un
+       banco con su cuadrado o unas claves con su icono se quedan pegados a la
+       izquierda de su propio hueco y la columna de datos deja de existir. */
+    [data-movil='cards'] tr[data-abierta] td[data-label]:not([data-identidad]):not([data-acciones]) > * {
+        margin-left: auto;
+        min-width: 0;
+    }
+
+    /* Y la identidad pasa a ser la cabecera de la tarjeta, con su filete. Se
+       apoya en la identidad y no en el primer par porque la identidad existe
+       siempre; el primer par depende de qué columnas haya declarado quien use
+       la tabla, y de cuáles tenga escondidas. */
+    [data-movil='cards'] tr[data-abierta] td[data-identidad] {
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--ui-line);
+    }
+
+    /* Cada sección sangra el aire de la card para que su filete llegue de un
+       borde al otro. Un filete que se corta antes de la esquina no divide la
+       tarjeta: la deja parecer rota, con dos trozos de fondo unidos por una
+       raya que no llega. */
+    [data-movil='cards'] tr[data-abierta] > td {
+        margin-inline: calc(var(--ficha-aire) * -1);
+        padding-inline: var(--ficha-aire);
+    }
+
+    /* La identidad conserva el hueco del chevrón, ahora contando el aire que
+       acaba de sangrar. */
+    [data-movil='cards'] tr[data-abierta] td[data-identidad] {
+        padding-right: calc(1.75rem + var(--ficha-aire));
+    }
+
+    [data-movil='cards'] tr[data-abierta]:has(td:not([data-label])) td[data-identidad] {
+        padding-left: calc(2rem + var(--ficha-aire) - 0.75rem);
+    }
+
+    /* El fijado de columna lo escribe el motor EN LÍNEA, y un estilo en línea
+       gana a cualquier regla de hoja por específica que sea. En fichas no hay
+       nada horizontal que fijar, así que se cancela con `!important` — que
+       aquí no es pereza: es la única forma de ganarle a un atributo `style`.
+       Sin esto, la celda de acciones se quedaba `sticky` y se montaba encima
+       del chevron. */
+    [data-movil='cards'] tbody td,
+    [data-movil='cards'] tbody th {
+        position: static !important;
+        left: auto !important;
+        z-index: auto !important;
+    }
+
+    /* Las acciones bajan al pie de la ficha desplegada.
+     *
+     * Se probaron arriba a la derecha, junto al chevron, y el precio era el
+     * espacio: entre el retrato, el nombre, el apodo debajo, dos botones y el
+     * chevron no queda ancho, y en una pantalla de 430px el nombre se metía
+     * bajo los botones. La regla de tener las acciones siempre a la vista se
+     * gana el sitio cuando hay sitio; aquí no lo hay.
+     *
+     * Van al final y no al principio del despliegue: lo destructivo no puede
+     * recibir el primer toque de quien acaba de abrir la ficha. */
+    [data-movil='cards'] td[data-acciones] {
+        display: none;
+        padding: 0.5rem 0 0;
+        border-top: 1px solid var(--ui-line);
+    }
+
+    /* Repartidas a lo ancho y no apiñadas a un lado: el pie de la ficha es una
+       botonera, y una botonera que ocupa un tercio de su franja deja los otros
+       dos leyéndose como espacio sobrante. */
+    [data-movil='cards'] tr[data-abierta] td[data-acciones] {
+        display: flex;
+        order: 99;
+        /* Embebido: sangra también el relleno de abajo, así que la franja llega
+           al borde inferior y hereda el redondeo de la card. Un pie flotando
+           dentro del relleno deja un marco de fondo alrededor que lo lee como
+           una pieza pegada encima, no como el pie de la tarjeta. */
+        margin-bottom: calc(var(--ficha-aire-v) * -1);
+        /* Sin aire propio y sin hueco entre botones: cada uno cubre su tramo
+           entero y el filete es lo único que los separa. */
+        padding: 0;
+        gap: 0;
+    }
+
+    /* Y lo que el consumidor meta en el pie se estira con él, envuelto o no:
+       casi siempre llega dentro de un `div` propio, y sin esto ese `div` mide
+       lo que miden sus botones y el reparto no llega a los botones. */
+    [data-movil='cards'] tr[data-abierta] td[data-acciones] > * {
+        flex: 1 1 auto;
+        justify-content: space-evenly;
+    }
+
+    /* El pie es una botonera: cada control se reparte la franja a partes
+       iguales y dice QUÉ HACE, no sólo con qué icono.
+       
+       Un icono suelto en una fila de tabla se entiende por vecindad —está en la
+       columna de acciones, entre otros iconos de acción—. Solo en el pie de una
+       ficha, sin esa vecindad, un glifo pide adivinar. Y aquí hay sitio: la
+       franja mide el ancho entero de la card.
+       
+       El reparto alcanza a los botones y no sólo a lo que los envuelve, porque
+       el consumidor casi siempre los mete en un div propio y estirarlo a él no
+       estira lo de dentro. */
+    [data-movil='cards'] tr[data-abierta] td[data-acciones] button,
+    [data-movil='cards'] tr[data-abierta] td[data-acciones] a,
+    [data-movil='cards'] tr[data-abierta] td[data-acciones] .zygma-table-acciones,
+    /* El desplegable envuelve su disparador en un `shrink-0` propio, así que
+       sin nombrarlo el reparto llega al grupo y se para ahí: el botón medía 80
+       dentro de su mitad de 129. Y ese envoltorio es un bloque, así que además
+       de estirarlo hay que volverlo flex — si no, el `flex` del botón de dentro
+       no tiene contra qué repartirse y se queda a su ancho de contenido. */
+    [data-movil='cards'] tr[data-abierta] td[data-acciones] .zygma-table-acciones > * {
+        display: flex;
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        /* 44px de alto: la franja es ahora el pie entero de la card, así que el
+           botón puede medir lo cómodo para el pulgar sin robarle sitio a los
+           datos. */
+        height: 2.75rem;
+        gap: 0.5rem;
+        /* Sin esquinas ni bordes propios: las esquinas de fuera las pone la
+           card al recortar y las de dentro no existen porque los tramos se
+           tocan, y un borde propio junto al filete divisorio pinta una doble
+           línea y se come el borde de la card.
+           
+           Es geometría de la franja, no vestido: el color de fondo y el del
+           texto siguen siendo del consumidor, y son los que dicen el estado.
+           Comprobado en el interruptor de Cuentas, que distingue activa de
+           inactiva por fondo y por color además de por el anillo. */
+        border-radius: 0;
+        border-width: 0;
+        /* Y centrado. Un tramo alineado a la izquierda pega su icono contra el
+           borde de la card, y al lado de otro que sí centra se lee como que uno
+           de los dos se salió. El consumidor escribe su botón pensando en una
+           celda de tabla, donde ir pegado al principio es lo correcto; aquí el
+           botón ES la franja y su contenido tiene que ir al medio. */
+        justify-content: center;
+    }
+
+    /* El filete que los separa cuelga del grupo de acciones y no de un
+       `+ button`: el interruptor y el disparador no son hermanos —el segundo
+       vive dentro del desplegable—, así que un selector de hermandad no los
+       encuentra. */
+    [data-movil='cards'] tr[data-abierta] td[data-acciones] .zygma-table-acciones:not(:first-child) {
+        border-left: 1px solid var(--ui-line);
+    }
+
+    /* Los márgenes con los que el consumidor separa sus controles DENTRO de una
+       celda de tabla sobran aquí: el filete ya los separa, y un margen suelto
+       descuadra el reparto a partes iguales. */
+    [data-movil='cards'] tr[data-abierta] td[data-acciones] button,
+    [data-movil='cards'] tr[data-abierta] td[data-acciones] a {
+        margin: 0;
+    }
+
+    /* Y el rótulo aparece. Fuera del pie no existe: en una fila de tabla no
+       cabe, y ahí el icono ya se entiende por vecindad. Va `aria-hidden`
+       porque el nombre accesible lo pone el `aria-label` del botón, y dos
+       fuentes para el mismo nombre acaban divergiendo. */
+    [data-movil='cards'] tr[data-abierta] td[data-acciones] .zygma-table-rotulo-pie {
+        display: inline;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        line-height: 1;
+    }
+
+    /* Un icono, no un objetivo táctil. El dedo abre la ficha tocándola en
+       cualquier sitio, así que estos 44px sólo servían para engordar la caja:
+       forzaban el `min-height` de la identidad y reservaban 3rem a su derecha,
+       y la ficha medía 70px para 21 de contenido. La regla de tamaño mínimo se
+       cumple por el control equivalente, que es la caja entera. */
+    [data-movil='cards'] .zygma-table-desplegar {
+        display: flex;
+        width: 1.5rem;
+        height: 1.5rem;
+        top: 0.5rem;
+        right: 0.5rem;
+    }
+
+    /* Y la ficha se anuncia pulsable. */
+    [data-movil='cards'] tbody tr:not([data-grupo]) {
+        cursor: pointer;
+    }
+
+    /* El separador de grupo deja de ser una banda de tabla y pasa a ser un
+       rótulo entre fichas: sin `sticky`, que no tiene sentido sin cabecera, y
+       sin el filete que lo cerraba contra las filas. */
+    [data-movil='cards'] tr[data-grupo] {
+        position: static;
+        border: 0;
+        border-radius: 0;
+        margin: 1rem 0.625rem 0.25rem;
+        padding: 0;
+        background-color: transparent;
+    }
+
+    [data-movil='cards'] tr[data-grupo] td {
+        position: static;
+        border: 0;
+        padding: 0;
+        background-color: transparent;
+    }
+
+    [data-movil='cards'] tr[data-grupo] td > span {
+        position: static;
+        left: auto;
+    }
+
+    [data-movil='cards'] .zygma-table-vacia td,
+    [data-movil='cards'] tbody tr:not([data-grupo]) td[colspan] {
+        padding: 2.5rem 1rem;
+        text-align: center;
+    }
+}
+
+/* El giro del chevron es decoración: quien pidió menos movimiento no lo
+   necesita para saber si la ficha está abierta —lo dice `aria-expanded` y lo
+   dice el contenido—. */
+@media (prefers-reduced-motion: reduce) {
+    .zygma-table-desplegar svg {
+        transition: none !important;
+        transform: none !important;
+    }
+}
+
+/* Sin esto, cada pulsación arrastra el retardo de 300ms que el navegador
+   reserva por si viene un doble toque para hacer zoom. */
+.zygma-table-scroll button,
+.zygma-table-scroll a,
+.zygma-table-scroll input,
+.zygma-table-scroll select {
+    touch-action: manipulation;
+}
+
+/* ── B · Desplazamiento con la primera columna fija ──────────────────────────
+ *
+ * La tabla deja de ser `w-full` y declara un ancho mínimo, que es lo único que
+ * la hace desplazarse en vez de aplastarse: con `table-layout: fixed`, una
+ * columna sin ancho declarado se queda en CERO en cuanto las declaradas llenan
+ * el contenedor, y su contenido se pinta sobre la vecina.
+ *
+ * La primera columna de datos se fija porque es la que identifica la fila
+ * —«the leftmost column should be locked in place, so users can see the
+ * necessary labels at all times», NN/g—. Sin ella, desplazarse deja columnas
+ * de valores sin saber de quién son.
+ */
+@container zygma-table (max-width: 40rem) {
+    [data-movil='scroll'] table {
+        min-width: max-content;
+    }
+
+    [data-movil='scroll'] tbody td:first-child,
+    [data-movil='scroll'] thead th:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 3;
+        background-color: inherit;
+    }
+
+    /* `border-collapse: collapse` pierde el filete de una celda fijada —Chrome
+       no lo preserva y Firefox tiene dos bugs abiertos—, así que la separación
+       la marca una sombra, que sí viaja con la celda. */
+    [data-movil='scroll'] tbody td:first-child::after,
+    [data-movil='scroll'] thead th:first-child::after {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        right: 0;
+        width: 1px;
+        background-color: var(--ui-line-strong);
+    }
+}
+
+/* ── Los filtros rápidos, en lo más estrecho ─────────────────────────────────
+ *
+ * «Activos · Eliminados · Todos» se reparten la fila a tercios, así que la
+ * opción más larga marca el suelo. Medido en Personas: a 375px de pantalla
+ * cada tercio da 100px y «Eliminados» pide 100 —cabe justo—; a 327 da 84 y
+ * pide 84; por debajo de ahí ya no cabe y se trunca —a 320, 82 dentro de 81—.
+ *
+ * 327px de pantalla es entonces el punto exacto en que se rompe, y no una
+ * cifra redonda elegida a ojo. El corte va en 292px porque una container query
+ * mide la CAJA DE CONTENIDO: la página se queda 32px de la pantalla y el borde
+ * de la card otros 2, así que el contenedor mide la pantalla menos 34 —326 da
+ * 292 y 327 da 293—. Con los 294 que salían de restar solo el padding, la
+ * regla se comía también los 327 y los 328, donde «Eliminados» todavía cabe.
+ *
+ * A 12px la misma palabra ocupa un 15% menos y los tres tercios vuelven a
+ * leerse enteros. No se toca por encima: truncar «Eliminado…» es peor que
+ * leerlo pequeño, pero empequeñecer donde cabe es peor que las dos.
+ */
+@container tarjeta (max-width: 18.25rem) {
+    .zygma-table-estado button {
+        font-size: 0.75rem;
+    }
+}
+
+/* ── La letra de la ficha en lo más estrecho ─────────────────────────────────
+ *
+ * A 320px de pantalla la caja de la tabla se queda en 228px dentro de una card
+ * —y la celda de identidad en 178, menos los 48 que reserva el chevrón: 130 de
+ * texto—. Ahí «Laura Patricia Hernandez Manriquez» no cabe de ninguna manera a
+ * 15px, y el par rótulo/valor del despliegue reparte esos 130 entre dos
+ * columnas.
+ *
+ * A 12px el mismo texto ocupa un 20% menos y el par vuelve a leerse. No se
+ * toca por encima de eso: 12px es un suelo, no una preferencia, y aplicado a
+ * 375px empequeñecería una ficha que se lee bien.
+ *
+ * El corte va sobre `zygma-table` y no sobre `tarjeta` porque en la piel Estándar
+ * la tabla es hermana de la barra, no su descendiente, y una container query
+ * no cruza esa frontera.
+ *
+ * 16.25rem sale de medir la caja a cada ancho, no de estimarla. Su contenido
+ * mide exactamente la pantalla menos 60 —32px que se queda la página, 2 de
+ * borde y 26 de relleno de la card—, así que 320 da 260 y 321 da 261: el corte
+ * cae entre los dos y la regla se limita al tamaño que la pidió.
+ *
+ * Hubo dos números antes, los dos por medir la caja equivocada. 16rem salió de
+ * un `innerWidth` de escritorio, que incluye una barra de scroll de 10px que
+ * en un móvil no existe, y se quedaba corto. 18rem corrigió eso a ojo y se
+ * pasó al otro lado: alcanzaba hasta los 348px de pantalla, empequeñeciendo
+ * fichas que se leían bien.
+ */
+@container zygma-table (max-width: 16.25rem) {
+    [data-movil='cards'] td[data-identidad],
+    [data-movil='cards'] td[data-label],
+    [data-movil='cards'] td[data-acciones] {
+        font-size: 0.75rem;
+    }
+}
+
+/* El rótulo de un botón del pie de la ficha. Sólo se ve ahí; en el resto de la
+   tabla el icono se entiende por vecindad y el texto no cabe. */
+.zygma-table-rotulo-pie {
+    display: none;
+}
+
+/* ── La pista de los botones del cromo ───────────────────────────────────────
+ *
+ * Apilada, la barra recorta los rótulos: a 336px «Filtros · Columnas ·
+ * Agrupar» se quedan en tres iconos sueltos. El nombre accesible sobrevive
+ * —el rótulo se recorta con el patrón CLIP, no se borra—, pero quien ve la
+ * pantalla se queda sin él.
+ *
+ * La pista es una capa sobre el botón que sólo existe dentro del corte móvil.
+ * Fuera no se dibuja, y lo que no se dibuja no recibe el ratón: el tooltip que
+ * cuelga de ella no llega a dispararse. Es la única forma de encenderlo por
+ * ancho, porque el tooltip se monta al cargar y su contenido es texto crudo,
+ * no una expresión que pueda preguntarle el ancho al contenedor.
+ */
+.zygma-table-pista {
+    display: none;
+}
+
+@container tarjeta (max-width: 30rem) {
+    /* La misma condición que recorta el rótulo, porque la pista es su relevo:
+       mientras el rótulo se lea, un tooltip que lo repite es ruido. */
+    .zygma-table-barra > div:has(.zygma-table-accion ~ .zygma-table-accion ~ .zygma-table-accion) .zygma-table-pista {
+        position: absolute;
+        /* `-1px` y no `0`: el botón tiene borde, y un absoluto se ajusta a la
+           caja de relleno. Con `0` el filete queda fuera de la capa y el
+           tooltip no salta al rozar el canto del botón. */
+        inset: -1px;
+        display: block;
+    }
+}
+
+/* ── El cromo por debajo de 375px ─────────────────────────────────────────────
+ *
+ * La barra y el pie ya envuelven, pero envolver en dos o tres filas irregulares
+ * no es lo mismo que apilar: a 375px el buscador se queda en 141px, y «Filtros
+ * · Columnas · Nuevo contacto» reparten la fila siguiente en trozos que no
+ * cuadran con nada. En una columna cada control ocupa el ancho entero y la
+ * barra se lee de arriba abajo, que es como se lee un móvil.
+ *
+ * Va por ventana y no por `@container`: aquí no se decide cómo se ve una tabla
+ * dentro de su caja, sino cómo se reparte el cromo de la pantalla.
+ */
+@container tarjeta (max-width: 30rem) {
+    /* Lo que BUSCA y ACOTA se apila: cada control una línea, al ancho entero.
+       Envolver en filas irregulares no es apilar — a 430px la fila «Columnas ·
+       Agrupar · Nueva cuenta» no cabía y el alta se salía cortada. */
+    .zygma-table-barra,
+    .zygma-table-pie {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    /* Lo que BUSCA y ACOTA sigue la misma regla de pares que lo que actúa: el
+       buscador y los filtros rápidos cruzan las dos columnas —uno es un campo
+       de texto y el otro un grupo de tres opciones, y a media fila ninguno se
+       usa—, y los botones sueltos se emparejan.
+       
+       La paridad se mira sobre el PENÚLTIMO hijo porque el último son los
+       filtros rápidos, que ya cruzan por su cuenta. Es la imagen especular de
+       la regla del grupo de acciones, donde el que cruza es el último. */
+    .zygma-table-barra > div:first-child {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.5rem;
+        align-items: stretch;
+    }
+
+    .zygma-table-barra > div:first-child > * {
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* Y centran su contenido, y se estiran con su celda. Los desplegables
+       —«Columnas», «Agrupar»— vienen envueltos en un `shrink-0`, así que dar
+       ancho al envoltorio no alcanza al botón: medido a 320px, «Agrupar» medía
+       104 dentro de una celda de 91 y se salía 14 por la derecha. */
+    .zygma-table-barra > div:first-child > button,
+    .zygma-table-barra > div:first-child > * > button {
+        width: 100%;
+        min-width: 0;
+        justify-content: center;
+    }
+
+    /* Con tres columnas los tres botones —filtros, columnas, agrupar— llenan
+       la fila a tercios iguales, igual que las tres opciones del selector de
+       estado que tienen justo encima. Se probó con dos y con un tramo de dos y
+       otro de tres según el ancho: a 320px los tres caben, y dos tramos era
+       una regla que había que recordar sin ganar nada.
+       
+       Si solo hay UN botón, se alarga: un tercio de fila para un control
+       suelto deja dos tercios vacíos al lado. La cuenta va sobre el penúltimo
+       hijo porque el último son los filtros rápidos, que ya cruzan. */
+    .zygma-table-barra > div:first-child > *:nth-last-child(2):nth-child(3n + 2) {
+        grid-column: 1 / -1;
+    }
+
+    .zygma-table-barra .zygma-table-buscador,
+    .zygma-table-barra .zygma-table-estado {
+        grid-column: 1 / -1;
+    }
+
+    /* El campo se come el ancho que le den. Su `w-40` está pensado para dejar
+       sitio al selector de ámbito en una barra horizontal; en una columna deja
+       160px de campo dentro de 300 de fila. */
+    .zygma-table-barra .zygma-table-buscador > div:first-child {
+        flex: 1 1 auto;
+        width: auto;
+    }
+
+    .zygma-table-pie > * {
+        width: 100%;
+    }
+
+    .zygma-table-barra input[type='search'],
+    .zygma-table-barra .w-64,
+    .zygma-table-barra .w-56 {
+        width: 100% !important;
+    }
+
+    /* El selector de estado llena la fila y reparte sus tres opciones a
+       partes iguales. Suelto quedaba un grupo de 230px con el resto de la
+       línea vacío, que se lee como que algo falta al lado. */
+    .zygma-table-barra .zygma-table-estado {
+        display: flex;
+        width: 100%;
+    }
+
+    .zygma-table-barra .zygma-table-estado > button {
+        flex: 1 1 0;
+        text-align: center;
+    }
+
+    /* Lo que ACTÚA se reparte en pares. La regla es una y vale para cualquier
+       número de acciones:
+       
+         · van de dos en dos, a mitad de fila cada una;
+         · la que se queda sin pareja se alarga a la fila entera;
+         · el alta siempre cruza las dos columnas, vaya donde vaya.
+       
+       Así, con solo «Columnas» ese botón sale largo como el de alta; con
+       «Columnas» y «Agrupar» comparten fila; y al aparecer «Masivas» baja a la
+       segunda fila alargada. Nadie tiene que decidir nada al añadir un botón. */
+    .zygma-table-barra > div:last-child {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+    }
+
+    .zygma-table-barra > div:last-child > * {
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* El control de selección cruza las dos columnas. Es una pieza partida
+       —«seleccionar todo» pegado a «Masivas», compartiendo caja y filete— y
+       no dos botones: medido, pide 203px y la celda le daba 146, así que el
+       botón se salía por la derecha. Media fila no le alcanza a ningún ancho
+       de móvil. */
+    .zygma-table-barra .zygma-table-masivas {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    /* Y sus dos mitades se reparten esa fila: la casilla se queda en lo que
+       mide y «Masivas» toma lo que sobra.
+       
+       Va en ese orden y no al revés. La casilla es un cuadrado de 16px con su
+       relleno: estirarla da una caja enorme con un tick perdido en el centro,
+       que además no se pulsa mejor por ser ancha —el área útil sigue siendo el
+       cuadrado—. «Masivas» es un botón con rótulo y sí se aprovecha el ancho.
+       
+       La primera versión lo tenía invertido, y de paso hay que fijar `width`
+       en las dos: la regla que da `width: 100%` a los hijos de la rejilla
+       alcanza también a estas mitades, y la primera se llevaba la fila entera
+       empujando a la segunda fuera de la caja. */
+    /* La casilla NO lleva `width`: trae el suyo declarado —un cuadrado de
+       38px— y ponerle `auto` lo pisa, dejándola en los 17 que mide su glifo.
+       Con `flex: 0 0 auto` basta para que no crezca ni se encoja. */
+    /* Son TRES piezas: casilla, contador y menú. Las dos primeras se quedan en
+       lo que miden —cuadrados con su glifo o su cifra— y solo el menú crece. */
+    .zygma-table-barra .zygma-table-masivas > *:not(:last-child) {
+        flex: 0 0 auto;
+    }
+
+    .zygma-table-barra .zygma-table-masivas > *:last-child {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: auto;
+    }
+
+    /* Y el botón de dentro se estira con su mitad · es un desplegable, y viene
+       envuelto. Cuarta vez que muerde lo mismo. */
+    .zygma-table-barra .zygma-table-masivas > *:last-child button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* El impar sobrante. Se mira el penúltimo hijo porque el último es siempre
+       el alta, que ya cruza por su cuenta: si además contara, la paridad se
+       calcularía sobre un elemento que no compite por la fila. */
+    .zygma-table-barra > div:last-child > *:nth-last-child(2):nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    /* El alta cruza las dos columnas: es la acción principal de la pantalla y
+       media línea la deja pareciendo una más. */
+    .zygma-table-barra .zygma-table-alta {
+        grid-column: 1 / -1;
+    }
+
+    /* Y el botón de dentro se estira con su celda. Los desplegables —Columnas,
+       Agrupar, Masivas— vienen envueltos, así que dar ancho al envoltorio no
+       alcanzaba al botón: la celda medía la mitad de la fila y el botón seguía
+       midiendo su texto, dejando un hueco muerto a su derecha. */
+    /* El control partido queda FUERA: sus dos mitades tienen su propio reparto
+       —la casilla en su cuadrado, el botón creciendo— y esta regla las estiraba
+       a las dos al 100%, dejando la casilla ocupando la fila entera y «Masivas»
+       en cero. */
+    .zygma-table-barra > div:last-child > *:not(.zygma-table-masivas) > button,
+    .zygma-table-barra > div:last-child > button,
+    .zygma-table-barra > div:last-child > a {
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* El pie sigue la misma regla que la barra: cada pieza ocupa su fila entera
+       y centra su contenido. Alineadas a los extremos en una columna, «Mostrando
+       25 de 7 cuentas» quedaba pegado a la izquierda y el paginador a la
+       derecha, colgando cada uno de un borde que ya no separa nada. */
+    .zygma-table-pie > * {
+        display: flex;
+        justify-content: center;
+    }
+
+    /* El paginador se estira y reparte: las flechas a los extremos y el
+       «Página 1 de 1» ocupando lo que sobra. Suelto medía 190px en el centro
+       de una fila de 340, con dos huecos muertos a los lados. */
+    .zygma-table-pie .zygma-table-paginador {
+        display: flex;
+        width: 100%;
+    }
+
+    /* El que se estira es la POSICIÓN —«Página 1 de 1»—, no las flechas: son
+       áreas de toque de tamaño fijo y estirarlas las convierte en dos bloques
+       enormes con un icono perdido en medio. */
+    .zygma-table-pie .zygma-table-posicion {
+        flex: 1 1 auto;
+    }
+}
+
+/* ── Solo iconos cuando son tres ─────────────────────────────────────────────
+ *
+ * Lo que decide no es el ancho, es CUÁNTOS se reparten la fila. Con tres, el
+ * rótulo no cabe a ningún ancho móvil: la celda es un tercio, y «Columnas»
+ * pide 112px contra 98 en el caso más ancho (311px de barra) y 80 en el más
+ * estrecho. Bajar la letra a 12px lo deja en 102: sigue sin caber. Con dos o
+ * menos la celda pasa a 124-151px y todo entra con holgura, así que ahí el
+ * rótulo se queda.
+ *
+ * Antes esto era un umbral de ancho —21rem— y castigaba a quien tenía dos
+ * botones sueltos: en la piel Cerrada, «Filtros» va solo en su fila y
+ * «Columnas · Agrupar» en pareja, y los tres perdían el rótulo por vivir en
+ * una card estrecha aunque a cada uno le sobrara sitio.
+ *
+ * `~` encadenado cuenta: tres marcados seguidos significan que hay un tercero.
+ * La cuenta va por GRUPO y no por barra, porque cada grupo reparte su propia
+ * fila.
+ *
+ * El rótulo se oculta con el patrón CLIP y NO con `display: none`. Es la misma
+ * razón que en la cabecera de la tabla: estos botones no tienen `aria-label`,
+ * su nombre accesible ES ese texto, y quitarlo del árbol deja tres botones sin
+ * nombre —«botón», «botón», «botón»— justo donde tampoco hay rótulo visible
+ * que ayude. Para quien ve la pantalla, el relevo lo toma la pista.
+ *
+ * Lo que SÍ desaparece de verdad es el hueco entre icono y rótulo, o el icono
+ * queda descentrado por un espacio que ya no separa nada.
+ */
+@container tarjeta (max-width: 30rem) {
+    .zygma-table-barra > div:has(.zygma-table-accion ~ .zygma-table-accion ~ .zygma-table-accion) .zygma-table-rotulo-boton {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        clip: rect(0 0 0 0) !important;
+        white-space: nowrap !important;
+    }
+
+    .zygma-table-barra > div:has(.zygma-table-accion ~ .zygma-table-accion ~ .zygma-table-accion) button {
+        gap: 0;
+    }
+}

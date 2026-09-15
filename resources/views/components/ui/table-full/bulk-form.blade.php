@@ -1,5 +1,5 @@
 {{--
-    Variante «full» del panel de una acción masiva con parámetros.
+    Variante «full» del panel de una acción masiva con parámetros (LDT-18).
 
     Misma forma que `<x-ui.table-full.filters>` y por el mismo motivo: en esta
     piel nada flota ni se despega. Es una franja más entre los controles y los
@@ -16,7 +16,7 @@
 
     Por qué el mensaje y no una insignia con el número: «Vas a cambiar el precio
     de 8 productos» se entiende sin recomponer nada, y ése era el criterio con el
-    que se decidió.
+    que LDT-18 se decidió.
 
     Se abre por evento de window —`bulk-open` con su nombre— porque el menú que
     lo dispara vive dentro de un dropdown que se teleporta a `#app-root`: el

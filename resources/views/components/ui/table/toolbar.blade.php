@@ -18,7 +18,12 @@
      llena —búsqueda, filtros, columnas, selección, estado— hay anchos donde ya
      no cabe todo, y así los controles envuelven entre ellos mientras el botón
      de la derecha se queda donde el usuario lo busca. --}}
-<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+{{-- El envoltorio existe para ser el CONTENEDOR de las container queries.
+     La piel Cerrada tiene su card, que hace de contenedor; ésta no vive
+     dentro de nada, y una container query no puede preguntarle el ancho a
+     un elemento que no lo es —ni estilar al suyo propio—. --}}
+<div class="zygma-table-tarjeta">
+<div class="zygma-table-barra mb-3 flex flex-wrap items-center justify-between gap-2">
 
     {{-- `flex-1 min-w-0`: sin esto el grupo entero baja de línea en vez de
          envolver por dentro, y el botón de la derecha se descuelga con él. --}}
@@ -34,7 +39,7 @@
     {{-- El campo cede ancho al selector. Va justo: la barra ya envolvía al
          añadir el control, y vuelve a hacerlo al acotar —el número del botón
          cuesta 15px—. Con esto caben las dos situaciones en una línea. --}}
-    <div class="flex items-center">
+    <div class="zygma-table-buscador flex items-center">
         <div @class(['relative', 'w-56' => ! $conAmbito, 'w-40' => $conAmbito])>
             @svg('lucide-search', 'pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-content-subtle')
             <input
@@ -65,10 +70,11 @@
             :class="showFilters || @js($active > 0)
                 ? 'border-primary-500 bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400'
                 : 'border-line bg-panel text-content-muted hover:bg-panel-alt hover:text-content dark:bg-panel'"
-            class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition-colors"
+            class="zygma-table-accion relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition-colors"
         >
+            <x-ui.table.hint :text="__('zygma-tables::table.filters_hint')" />
             @svg('lucide-sliders-horizontal', 'size-4')
-            {{ __('zygma-tables::table.filters') }}
+            <span class="zygma-table-rotulo-boton">{{ __('zygma-tables::table.filters') }}</span>
             @if ($active)
                 <span class="flex size-2 rounded-full bg-primary-500"></span>
             @endif
@@ -96,6 +102,7 @@
 
         {{ $slot }}
     </div>
+</div>
 </div>
 
 {{-- El aviso del ámbito, bajo la barra. Aquí puede crecer sin apretar los

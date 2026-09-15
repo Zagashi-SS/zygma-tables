@@ -15,7 +15,7 @@
       :summary  lo que devuelve `summarize()` — índice de columna => total
 
     Ordenar llama a `sortBy()`, que valida el índice contra `columns()` y contra
-    `sortable()`. Antes escribía `$sort` con un `$set` y ese método no
+    `sortable()`. Hasta LDT-11 escribía `$sort` con un `$set` y ese método no
     hacía falta; con la cadena de varios criterios, hacerlo desde la vista
     obligaba a repetir ahí la validación. `$sort` sigue siendo pública y llega
     del navegador, así que `applySort()` valida igual.
@@ -27,14 +27,32 @@
     'striped' => false,
     'summary' => [],
     // `selectable`: pinta la columna de casillas. La enciende el componente que
-    // use `HasSelection`; el motor sólo dibuja.
+    // use `HasSelection`; el motor sólo dibuja (LDT-4).
     'selectable' => false,
     'selected' => [],
     'selectingAll' => false,
-    // La fila fijada, si la hay. Va en su propia banda y NO en el
+    // La fila fijada, si la hay (LDT-27). Va en su propia banda y NO en el
     // cuerpo: así sobrevive a filtros, búsqueda y paginación sin que el cuerpo
     // deje de ser exactamente lo que cumple lo que se pidió.
     'pinnedRow' => null,
+    // El agrupamiento, si lo hay: la columna que devuelve `activeGroup()` y el
+    // mapa de totales de `groupCounts()`. El motor no decide agrupar ni ordena
+    // por la clave —eso es de `applyGroup()`—: solo detecta que la clave cambió
+    // respecto a la fila anterior y abre un grupo (LDT-44).
+    'group' => null,
+    'groupCounts' => [],
+    // Cómo se comporta la tabla cuando su contenedor es estrecho (LDT-45):
+    //
+    //   'scroll'  se desplaza en horizontal con la primera columna fijada. Es
+    //             lo que W3C ilustra como conforme —una tabla de datos está
+    //             exenta de 1.4.10 Reflow— y lo único que conserva la
+    //             comparación entre filas.
+    //   'cards'   cada fila se apila como una ficha. Se lee sola y no se
+    //             compara con las de al lado, que es su contra documentado.
+    //
+    // Se elige por TAREA y no por ancho: comparar filas pide 'scroll';
+    // consultar un registro pide 'cards'.
+    'mobile' => 'scroll',
 ])
 
 @php
@@ -42,7 +60,7 @@
     // la de la fila tienen que ser la misma cosa, y separadas se despegan al
     // primer retoque.
     //
-    // `form-checkbox` no es decorativa: el plugin de formularios corre
+    // `form-checkbox` no es decorativa (LDT-22): el plugin de formularios corre
     // en `strategy: 'class'`, así que sin ella la casilla es el widget nativo
     // del navegador —`appearance: auto`, sin borde— y las clases de color no
     // pintan nada. Con ella entra el reset, y encima van los tokens de la casa.
@@ -94,7 +112,7 @@
      *
      *   2  celda fijada del cuerpo
      *   3  su casilla de selección
-     *   4  la banda de la fila fijada, pegada bajo la cabecera
+     *   4  la banda de la fila fijada, pegada bajo la cabecera (LDT-29)
      *   5  sus columnas fijadas — se pega por arriba y por la izquierda
      *   6  cabecera normal, pegada arriba  (lo ponen los CSS de cada piel)
      *   7  cabecera de una columna fijada — se pega por los dos lados
@@ -111,6 +129,7 @@
     // selección no lo es —la pinta esta vista según `selectable`—, así que su
     // ancho se suma aquí: es el único sitio que sabe si existe.
     $origen = $selectable ? '3rem' : null;
+
 
     $fijada = function (array $header, int $plano = 2) use ($origen): string {
         if (! ($header['pinned'] ?? false)) {
@@ -157,8 +176,8 @@
     }
 
     // Redimensionar exige `fixed`: en `auto` el navegador reparte a su criterio
-    // y el ancho que se suelta dura hasta el siguiente render.
-    // Qué ajustes ofrece la tabla. Se pregunta al componente, pero sin
+    // y el ancho que se suelta dura hasta el siguiente render (LDT-17).
+    // Qué ajustes ofrece la tabla (LDT-36). Se pregunta al componente, pero sin
     // exigirlo: `<x-zygma-table>` también se pinta suelto en los tests unitarios,
     // donde no hay `$this`, y ahí lo correcto es comportarse como siempre.
     $permite = fn (string $ajuste): bool => isset($this) && method_exists($this, 'allowsViewSetting')
@@ -171,7 +190,7 @@
     // El total declarado tiene que llegar. `summarize()` se llama desde
     // `render()`, y olvidarlo dejaba la fila sin pintar sin decir nada: las
     // columnas prometían un total que no aparecía nunca. Es el mismo silencio
-    // que se quitó de las celdas, resuelto igual.
+    // que LDT-9 quitó de las celdas, resuelto igual.
     $conTotal = [];
 
     foreach ($headers as $header) {
@@ -188,10 +207,22 @@
     }
 
     // Una columna oculta sigue declarada: se valida contra la lista completa
-    // —por eso su bloque `@cell` no queda huérfano— pero no se dibuja.
+    // —por eso su bloque `@cell` no queda huérfano— pero no se dibuja (LDT-15).
     $visibles = array_values(array_filter($headers, fn (array $header): bool => ! ($header['hidden'] ?? false)));
+    // Qué columna identifica una fila: la primera visible que no sea la de
+    // acciones. Es la que encabeza la ficha y la que se fija al desplazarse.
+    // Sale del orden declarado y no de una prop porque quien ordena las
+    // columnas ya decidió cuál va primero (LDT-45).
+    $identidad = null;
 
-    // `columns()` es la fuente de la verdad, y aquí se hace cumplir en
+    foreach ($visibles as $header) {
+        if (($header['index'] ?? null) !== 'action') {
+            $identidad = $header['index'];
+            break;
+        }
+    }
+
+    // LDT-9: `columns()` es la fuente de la verdad, y aquí se hace cumplir en
     // las dos direcciones. Antes, quitar la columna del componente o quitar el
     // bloque `@cell` de la vista daban el mismo silencio —una celda que no se
     // pinta, sin aviso—, así que ninguna de las dos listas mandaba sobre la
@@ -228,7 +259,7 @@
 @endphp
 
 {{-- `--zygma-table-cabecera` es el alto real del `<thead>`, y existe porque la
-     banda de la fila fijada tiene que pegarse justo debajo de ella.
+     banda de la fila fijada tiene que pegarse justo debajo de ella (LDT-29).
      Ese alto no es una constante: cambia con la densidad de cada piel y cuando
      un título envuelve al estrechar la ventana, así que se mide aquí y se
      re-mide con un `ResizeObserver` en vez de escribirlo en el CSS.
@@ -236,8 +267,39 @@
      Lo publica el motor y no cada piel porque el dato es suyo —sabe dónde está
      su cabecera—; qué se hace con él es cosa del CSS de cada una, y las que no
      desplazan por dentro simplemente lo ignoran. --}}
+{{-- `tabindex` y `role` no son decorativos: un contenedor que se desplaza y no
+     entra en el orden de tabulación no se puede recorrer con el teclado. La
+     exención de 1.4.10 que tiene una tabla de datos NO exime de 2.1.1, y ésta
+     es la omisión que convierte la solución que W3C ilustra como conforme en
+     un incumplimiento (regla ACT 0ssw9k). --}}
+{{-- El envoltorio existe solo para ser el CONTENEDOR de las container
+     queries. Una container query no puede estilar a su propio contenedor —solo
+     a sus descendientes—, así que con `container-type` puesto en la caja del
+     scroll, ninguna regla podía tocar esa caja: la piel de fichas no lograba
+     soltarle la altura fija y quedaba una zona de scroll dentro del scroll de
+     la página (LDT-45). --}}
+<div class="zygma-table-caja">
 <div class="zygma-table-scroll overflow-x-auto rounded-lg border border-line"
+    tabindex="0"
+    role="region"
+    aria-label="{{ __('zygma-tables::table.region') }}"
+    data-movil="{{ $mobile }}"
     x-data
+    {{-- El ancho de la columna de acciones llega por aquí (LDT-52).
+         `<x-ui.table.actions>` lo mide al abrirse —depende de cuántas acciones
+         pinta, y eso lo deciden los permisos de quien mira— y lo anuncia con un
+         evento que burbuja. **Ésta es la puerta**, y es el único contrato: el
+         cromo es publicable y no debe alcanzar el DOM del motor por su cuenta.
+
+         La variable se escribe en esta caja y no en el `<table>`: las custom
+         properties heredan, así que llega igual al `<th>` que la lee como ancho
+         y al `left` de las columnas fijadas, y de paso el nodo que la lleva es
+         el mismo que el motor ya publica como suyo. --}}
+    @zygma-table-acciones="
+        $event.detail.ancho === null
+            ? $el.style.removeProperty('--zygma-table-acciones')
+            : $el.style.setProperty('--zygma-table-acciones', $event.detail.ancho + 'px')
+    "
     x-init="
         const cabecera = $el.querySelector('thead');
         if (cabecera) {
@@ -245,6 +307,70 @@
             medir();
             new ResizeObserver(medir).observe(cabecera);
         }
+
+        @if (config('app.debug'))
+            /*
+             * El aviso de presupuesto de anchos (LDT-41).
+             *
+             * `table-layout: fixed` hace lo que promete, así que esto no es un
+             * fallo del motor: es que el consumidor declaró más ancho del que
+             * tiene. Lo que no tiene es forma de enterarse — el síntoma es MUDO,
+             * porque la columna elástica no desaparece, se estrecha. Se queda en
+             * 18px con el texto montado encima del de al lado y la tabla sigue
+             * pintándose como si nada.
+             *
+             * Mide el ancho RESUELTO y no la suma de lo declarado, que es la
+             * corrección que lo hace útil. El caso real eran cuatro columnas de
+             * 8rem donde ninguna era el problema por separado: lo que falló fue
+             * que el contenedor medía menos de lo que su autor suponía, y una
+             * suma de `rem` no ve eso. Por eso vive aquí, en el navegador, y no
+             * en PHP.
+             *
+             * Sólo con `APP_DEBUG`: es una nota para quien monta la tabla, no
+             * para quien la usa.
+             */
+            const suelo = 64;
+            /* Se avisa UNA vez por columna mientras siga apretada, no en cada
+               píxel del arrastre: el `ResizeObserver` dispara decenas de veces
+               al estrechar la ventana, y una consola con cuarenta líneas
+               iguales es una consola que se ignora. Vuelve a avisar si la
+               columna se recupera y cae otra vez. */
+            const avisadas = new WeakSet();
+            const vigilar = () => {
+                $el.querySelectorAll('thead th[data-elastica]').forEach((columna) => {
+                    /* `offsetParent` y no `ancho > 0` para saltarse las
+                       columnas ocultas: una aplastada del todo mide CERO, que
+                       es el peor caso y el que más falta hace avisar. Con la
+                       comparación de ancho se excluía justo ése. */
+                    if (columna.offsetParent === null) {
+                        return;
+                    }
+
+                    const ancho = Math.round(columna.getBoundingClientRect().width);
+
+                    if (ancho >= suelo) {
+                        avisadas.delete(columna);
+
+                        return;
+                    }
+
+                    if (avisadas.has(columna)) {
+                        return;
+                    }
+
+                    avisadas.add(columna);
+                    console.warn(
+                        `[zygma-tables] La columna «${columna.textContent.trim()}» se quedó en ${ancho}px. `
+                        + `Es la elástica —no declara ancho— y los declarados se pasan del contenedor: `
+                        + `baja alguno o quita una columna.`
+                    );
+                });
+            };
+            /* Tras el primer pintado, y en cada cambio de tamaño: el
+               presupuesto se agota al estrechar, no al cargar. */
+            requestAnimationFrame(vigilar);
+            new ResizeObserver(vigilar).observe($el);
+        @endif
     ">
     <table @class(['w-full border-collapse text-sm', 'table-fixed' => $fixed])>
 
@@ -256,7 +382,7 @@
                  porque las dos cosas que necesita saber —qué columna va en el
                  aire y sobre cuál está— las tienen que leer todas las celdas a
                  la vez: la que se arrastra para apagarse, y la de debajo del
-                 cursor para pintar dónde va a caer. --}}
+                 cursor para pintar dónde va a caer (LDT-26). --}}
             <tr class="bg-panel-alt" x-data="{ arrastrada: null, encima: null }">
                 @if ($selectable)
                     @php
@@ -264,7 +390,7 @@
                         $marcadas = $clavesPagina !== [] && array_diff($clavesPagina, $selected) === [];
                         $parcial = ! $marcadas && ! $selectingAll && array_intersect($clavesPagina, $selected) !== [];
                     @endphp
-                    <th style="{{ $fijadaSeleccion(8) }}" class="w-12 px-4 py-3">
+                    <th scope="col" style="{{ $fijadaSeleccion(8) }}" class="w-12 px-4 py-3">
                         {{-- El `wire:key` cambia con el estado para que Livewire
                              reponga la casilla en lugar de reutilizarla:
                              `indeterminate` es una propiedad del elemento, no un
@@ -320,7 +446,7 @@
                          depende del contenido de las celdas— y que sólo hay una
                          fila abierta cada vez. Si alguna vez se nota, la salida
                          no es otra transición sino no animarlo. --}}
-                    <th
+                    <th scope="col"
                         @if ($header['pinned'] ?? false) data-pinned="true" @endif
                         {{-- El orden sale al DOM porque dentro no queda rastro
                              legible: el icono de la flecha se pinta como un
@@ -333,6 +459,11 @@
                         @if ($header['index'] === 'action')
                             style="width: var(--zygma-table-acciones, {{ $header['width'] ?: '6.5rem' }}); transition: width 300ms cubic-bezier(0.16, 1, 0.3, 1); {{ $fijada($header, 7) }}"
                         @else
+                            {{-- La que no declara ancho es la elástica: absorbe
+                                 lo que sobra, y es la que se queda sin sitio
+                                 cuando los anchos declarados suman más que el
+                                 contenedor. Se marca para poder medirla. --}}
+                            @if (empty($header['width'])) data-elastica @endif
                             style="{{ ! empty($header['width']) ? 'width: '.$header['width'].';' : '' }} {{ $fijada($header, 7) }}"
                         @endif
                         @if ($movible)
@@ -353,7 +484,7 @@
                                  unas líneas más abajo: están en elementos
                                  distintos, pero dos efectos con la misma tecla
                                  dentro de la misma celda es justo la colisión que
-                                 hay que evitar. --}}
+                                 hay que evitar (LDT-26). --}}
                             aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
                             @keydown.alt.arrow-left.prevent="$wire.moveColumn(@js($header['index']), -1)"
                             @keydown.alt.arrow-right.prevent="$wire.moveColumn(@js($header['index']), 1)"
@@ -393,8 +524,30 @@
                              72px de los 104 de la columna y «Acciones» con
                              icono pide 78 — el rótulo se truncaba a «Accion…»
                              mientras los iconos de abajo iban holgados. --}}
+                        {{-- El rótulo se separa del dato por PESO y por
+                             espaciado, no sólo por color (LDT-39).
+
+                             Antes la única diferencia entre una cabecera y una
+                             celda era el tono: mismo tamaño, mismo peso, misma
+                             caja. Eso se cae en dos sitios, y el segundo es el
+                             que importa. Con un acento acromático —un gris sin
+                             temperatura, que es una elección razonable para un
+                             producto sobrio— el acento queda a 1.38:1 del texto
+                             secundario: la luminosidad no separa nada y sólo lo
+                             separaba el matiz. Y para quien no distingue ese
+                             matiz, una jerarquía que vive entera en el tono
+                             desaparece en TODAS las variantes, no sólo en la
+                             gris.
+
+                             `font-semibold` y `tracking-wide`: el peso se lee de
+                             cerca y el espaciado cambia la silueta de la
+                             palabra, que es lo que se reconoce sin leer. Ninguno
+                             de los dos toca el tamaño ni la caja, así que no
+                             mueve el reparto de anchos — el `tracking` cuesta un
+                             1.5% sobre un rótulo de 14px, dentro del margen que
+                             ya absorbe la columna. --}}
                         @class([
-                            $alineacion, 'relative whitespace-nowrap py-3 font-medium text-content-muted',
+                            $alineacion, 'relative whitespace-nowrap py-3 font-semibold tracking-wide text-content-muted',
                             'px-2' => $header['index'] === 'action',
                             'px-4' => $header['index'] !== 'action',
                         ])
@@ -418,7 +571,7 @@
                          arrastrar el borde no puede iniciar un movimiento de
                          columna. Los dos gestos quedan separados por el DOM y no
                          por comparar coordenadas, que es lo que hacía falta para
-                         que no se acierte uno por casualidad. --}}
+                         que no se acierte uno por casualidad (LDT-26). --}}
                     <div
                         @if ($movible)
                             draggable="true"
@@ -440,7 +593,7 @@
                                  modificador `wire:click.shift`: así `sortBy()`
                                  tiene una sola puerta de entrada y la decisión
                                  de qué significa «añadir» vive entera en el
-                                 trait, no repartida con la vista. --}}
+                                 trait, no repartida con la vista (LDT-11). --}}
                             <button
                                 type="button"
                                 x-on:click="$wire.sortBy(@js($header['index']), $event.shiftKey)"
@@ -615,17 +768,35 @@
              primera. --}}
         @if ($pinnedRow)
             <tbody data-banda>
-                @include('zygma-tables::components.zygma-table.fila', ['row' => $pinnedRow, 'destacada' => true])
+                @include('zygma-tables::components.zygma-table.fila', ['row' => $pinnedRow, 'destacada' => true, 'identidad' => $identidad])
             </tbody>
         @endif
 
         <tbody>
+            @php $grupoAnterior = null; @endphp
             @forelse ($rows as $index => $row)
+                {{-- El encabezado de grupo va en el MISMO `tbody` y como una fila
+                     más: así la tabla sigue siendo una sola —mismas columnas,
+                     mismos anchos, mismas celdas fijadas, misma cabecera
+                     pegajosa— en vez de una tabla por grupo.
+
+                     Si el grupo continúa en la página siguiente su encabezado se
+                     repite, y el total sigue siendo el del grupo entero porque
+                     sale de `groupCounts()` y no de contar lo que hay a la
+                     vista. --}}
+                @if ($group)
+                    @php $claveGrupo = data_get($row, $group->groupKey()); @endphp
+                    @if ($grupoAnterior === null || $claveGrupo !== $grupoAnterior)
+                        @include('zygma-tables::components.zygma-table.grupo')
+                        @php $grupoAnterior = $claveGrupo; @endphp
+                    @endif
+                @endif
+
                 {{-- La fila lleva fondo siempre, y no sólo cuando está rayada: las
                      celdas fijadas lo heredan —`background-color: inherit`— y
                      sin él se transparentan, dejando ver por debajo lo que pasa
                      al desplazarse. --}}
-                @include('zygma-tables::components.zygma-table.fila')
+                @include('zygma-tables::components.zygma-table.fila', ['identidad' => $identidad])
             @empty
                 <tr>
                     <td colspan="{{ count($visibles) + ($selectable ? 1 : 0) }}" class="px-4 py-10 text-center text-content-muted">
@@ -668,4 +839,5 @@
         @endif
 
     </table>
+</div>
 </div>

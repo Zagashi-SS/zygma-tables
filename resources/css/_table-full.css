@@ -15,7 +15,12 @@
 /* El motor envuelve la tabla en una caja con borde y esquinas redondeadas, que
    es lo correcto cuando la tabla vive dentro de una página. A sangre sobra: el
    borde exterior lo ponen las franjas de arriba y de abajo. */
-.zygma-table-full > div {
+/* Se apunta a `.zygma-table-scroll` por su nombre y NO con `> div`. El motor
+   envuelve la caja del scroll en `.zygma-table-caja` —el contenedor de las
+   container queries—, así que el hijo directo de la piel ya no es la caja:
+   con el selector posicional, el alto y el borde-cero caían en el envoltorio
+   y la caja se quedaba con su borde y crecía sin límite. */
+.zygma-table-full .zygma-table-scroll {
     overflow: visible;
     border: 0;
     border-radius: 0;
@@ -105,7 +110,7 @@
 }
 
 /* La banda de la fila fijada se queda bajo la cabecera al desplazar el cuerpo
-. Sin esto se iba con las filas: bajabas tres y desaparecía, y con
+   (LDT-29). Sin esto se iba con las filas: bajabas tres y desaparecía, y con
    ella la razón de haberla fijado.
 
    El `top` es el alto real de la cabecera, que publica `<x-zygma-table>` en

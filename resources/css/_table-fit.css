@@ -48,7 +48,12 @@
    Se ajusta por tabla con la variable, sin tocar esta regla:
 
      <div class="zygma-table-fit" style="--zygma-table-alto: 24rem"> */
-.zygma-table-fit > div {
+/* Se apunta a `.zygma-table-scroll` por su nombre y NO con `> div`. El motor
+   envuelve la caja del scroll en `.zygma-table-caja` —el contenedor de las
+   container queries—, así que el hijo directo de la piel ya no es la caja:
+   con el selector posicional, el alto y el borde-cero caían en el envoltorio
+   y la caja se quedaba con su borde y crecía sin límite. */
+.zygma-table-fit .zygma-table-scroll {
     height: var(--zygma-table-alto, calc(100dvh - 23.25rem));
     min-height: 18rem;
     overflow-y: auto;
@@ -70,7 +75,7 @@
 }
 
 /* La banda de la fila fijada se queda bajo la cabecera al desplazar el cuerpo
-. Sin esto se iba con las filas: bajabas tres y desaparecía, y con
+   (LDT-29). Sin esto se iba con las filas: bajabas tres y desaparecía, y con
    ella la razón de haberla fijado.
 
    El `top` es el alto real de la cabecera, que publica `<x-zygma-table>` en

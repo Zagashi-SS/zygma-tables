@@ -56,7 +56,7 @@
     {{ $columns ?? '' }}
 
     {{-- La única celda que encoge: su rótulo se recorta antes que se recorte el
-         botón de crear contra el borde derecho. --}}
+         botón de crear contra el borde derecho (LDT-20). --}}
     @isset($status)
         <div class="flex min-w-0 items-center border-r border-line px-3.5">{{ $status }}</div>
     @endisset

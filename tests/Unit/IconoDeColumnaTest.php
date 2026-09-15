@@ -6,7 +6,7 @@ use Zygma\Tables\Column;
 use Zygma\Tables\Tests\TestCase;
 
 /**
- * El icono de una columna.
+ * El icono de una columna (LDT-35).
  *
  * Es una declaración y no presentación: va en `toHeader()` para que la vista
  * decida cómo pintarlo, en vez de incrustarse en el `label` —que además leen el
