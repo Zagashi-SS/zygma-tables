@@ -514,8 +514,8 @@
  *
  * A 320px de pantalla la caja de la tabla se queda en 228px dentro de una card
  * —y la celda de identidad en 178, menos los 48 que reserva el chevrón: 130 de
- * texto—. Ahí «Laura Patricia Hernandez Manriquez» no cabe de ninguna manera a
- * 15px, y el par rótulo/valor del despliegue reparte esos 130 entre dos
+ * texto—. Ahí un nombre completo de 35 caracteres no cabe de ninguna
+ * manera a 15px, y el par rótulo/valor del despliegue reparte esos 130 entre dos
  * columnas.
  *
  * A 12px el mismo texto ocupa un 20% menos y el par vuelve a leerse. No se

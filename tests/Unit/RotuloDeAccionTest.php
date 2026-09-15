@@ -61,11 +61,11 @@ class RotuloDeAccionTest extends TestCase
     /** Y un enlace se comporta igual que un botón: editar navega, pero rotula igual. */
     public function test_un_enlace_rotula_como_un_boton(): void
     {
-        $html = $this->accion('label="Ver la ficha" aria="Ver la ficha de Vianey Velazquez" href="/fichas"');
+        $html = $this->accion('label="Ver la ficha" aria="Ver la ficha de Fulanita de Tal" href="/fichas"');
 
         $this->assertStringContainsString('href="/fichas"', $html);
         $this->assertStringContainsString('wire:navigate', $html);
         $this->assertStringContainsString('data-rotulo="Ver la ficha"', $html);
-        $this->assertStringContainsString('aria-label="Ver la ficha de Vianey Velazquez"', $html);
+        $this->assertStringContainsString('aria-label="Ver la ficha de Fulanita de Tal"', $html);
     }
 }
