@@ -47,7 +47,7 @@
                 <button
                     type="button"
                     wire:click="clearFilters"
-                    class="flex cursor-pointer items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-600 transition-colors hover:border-red-300 hover:bg-red-100 dark:border-red-800 dark:bg-red-950 dark:text-red-400 dark:hover:border-red-700 dark:hover:bg-red-900"
+                    class="flex h-8 cursor-pointer items-center justify-center rounded-lg border border-red-200 bg-red-50 px-2.5 text-red-600 transition-colors hover:border-red-300 hover:bg-red-100 dark:border-red-800 dark:bg-red-950 dark:text-red-400 dark:hover:border-red-700 dark:hover:bg-red-900"
                 >
                     <span class="flex h-5 items-center">@svg('lucide-rotate-ccw', 'size-3.5')</span>
                 </button>

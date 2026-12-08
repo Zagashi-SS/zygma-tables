@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zygma\Tables;
 
+use Zygma\Tables\Console\GenerarDocsDePiezas;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 
@@ -14,10 +15,22 @@ use Illuminate\Support\ServiceProvider;
  */
 class TablesServiceProvider extends ServiceProvider
 {
+    /**
+     * La lógica de las celdas editables, que la tabla pone en la página con un
+     * bloque de assets de Livewire (LDT-131). Se lee del archivo una vez por
+     * petición; así cada aplicación lo tiene sin tocar su Vite, como los
+     * componentes de zygma-ui.
+     */
+    public function register(): void
+    {
+        $this->app->singleton('zygma-tables.celda', fn (): string => (string) file_get_contents(__DIR__.'/../resources/js/zygma-table-celda.js'));
+    }
+
     public function boot(): void
     {
         $this->registerCellDirective();
         $this->registerSummaryDirective();
+        $this->registerEditorDirective();
         $this->registerGroupDirective();
 
         $vistas = __DIR__.'/../resources/views';
@@ -49,6 +62,21 @@ class TablesServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__.'/../stubs' => base_path('stubs'),
         ], 'zygma-tables-stubs');
+
+        // El comando que genera el inventario de piezas (LDT-50).
+        //
+        // Vive aquí y no en la aplicación por lo mismo que todo lo demás: lo que
+        // documenta son los componentes DE ESTE paquete, así que un motor que
+        // no puede describirse a sí mismo depende de que su consumidor lo haga
+        // — y el día que salga solo a Composer, esa descripción no viaja.
+        //
+        // Sólo en consola: registrar comandos en cada petición HTTP es trabajo
+        // que nadie usa.
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                GenerarDocsDePiezas::class,
+            ]);
+        }
     }
 
     /**
@@ -104,6 +132,27 @@ class TablesServiceProvider extends ServiceProvider
         });
 
         Blade::directive('endsummary', fn (): string => '<?php }); ?>');
+    }
+
+    /**
+     * `@editor('bank') … @endeditor` — el editor de una columna editable, si la
+     * vista quiere el suyo en vez del del motor (LDT-78).
+     *
+     * Mismo truco que `@cell`, pero sin fila: la tabla lo pinta UNA vez, en un
+     * `<template>`, y la celda lo copia al abrirse. Con un catálogo de cien
+     * bancos, una copia por fila pesaba más que la tabla entera. Por eso el
+     * bloque no ve `$row`: edita `borrador` y puede leer `valor`, del `x-data`
+     * de la celda que lo abre.
+     *
+     * Lo que sí ve son las variables de la vista que lo declara, y a
+     * diferencia de `@cell` hace falta: el catálogo de un desplegable sale de
+     * ahí (`:options="$bancos"`), y un closure sólo ve lo que captura.
+     */
+    private function registerEditorDirective(): void
+    {
+        Blade::directive('editor', fn (string $expression): string => "<?php \$__vistaDelEditor = get_defined_vars(); \$__env->slot('editor_'.str_replace('.', '_', {$expression}), function () use (\$__env, \$__vistaDelEditor) { extract(\$__vistaDelEditor, EXTR_SKIP); ?>");
+
+        Blade::directive('endeditor', fn (): string => '<?php }); ?>');
     }
 
     /**

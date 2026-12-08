@@ -8,6 +8,7 @@ use Zygma\Tables\TablesServiceProvider;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Schema;
+use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 
 /**
@@ -33,12 +34,16 @@ use Orchestra\Testbench\TestCase as Orchestra;
 abstract class TestCase extends Orchestra
 {
     /**
+     * Livewire va con el paquete en todas: la tabla pone la lógica de sus
+     * celdas editables con un bloque de assets de Livewire (LDT-131), y sin el
+     * proveedor esa directiva no se compila y el script acaba en el HTML.
+     *
      * @param  Application  $app
      * @return array<int, class-string>
      */
     protected function getPackageProviders($app): array
     {
-        return [TablesServiceProvider::class];
+        return [TablesServiceProvider::class, LivewireServiceProvider::class];
     }
 
     /** @param  Application  $app */

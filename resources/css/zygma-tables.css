@@ -42,6 +42,24 @@
 /* Transversal: vale en las tres. */
 @import "./_scroll.css";
 @import "./_acciones.css";
+@import "./_vacio.css";
+/* El rail se pinta igual en las tres; dónde se sienta lo pone cada piel, y por
+   eso va DESPUÉS de ellas. */
+@import "./_facetas.css";
+
+/* El resalte de llegada: tiñe celdas, así que después de las pieles. */
+@import "./_resalte.css";
+
+/* Las filas hijas llevan su propio tono: después de las pieles, que pintan el
+   fondo de las filas. */
+@import "./_hijas.css";
+
+/* La casilla y el chevrón, y lo cerca que arranca la primera columna. */
+@import "./_prefijas.css";
+
+/* La banda de los grupos de columnas y su línea: después de las pieles, que
+   pegan la cabecera y pintan los bordes. */
+@import "./_grupos.css";
 
 /* Y el responsive, al final para poder soltar lo que las pieles fijan. */
 @import "./_movil.css";

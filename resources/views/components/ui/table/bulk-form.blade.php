@@ -90,7 +90,11 @@
                 @class([
                     'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                     'bg-red-600 text-white hover:bg-red-700' => $danger,
-                    'bg-primary-500 text-white hover:opacity-90' => ! $danger,
+                    // 600 y no 500: el blanco sobre 500 da 3.76 en la app de origen,
+                    // por debajo de AA, y sobre 600 da 5.15. Es el relleno del
+                    // botón de zygma-ui, que también oscurece al pasar por
+                    // encima en vez de aclarar (LDT-116).
+                    'bg-primary-600 text-white hover:bg-primary-700' => ! $danger,
                 ])
             >
                 {{ $submit }}

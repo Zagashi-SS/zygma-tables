@@ -11,7 +11,7 @@
     El nombre de la propiedad sale del `wire:model`, así que el componente no
     necesita que se lo digan dos veces.
 --}}
-@props(['label', 'placeholder' => '', 'icon' => null])
+@props(['label', 'placeholder' => '', 'icon' => null, 'dense' => false])
 
 @php $property = $attributes->whereStartsWith('wire:model')->first() ?? ''; @endphp
 
@@ -26,7 +26,15 @@
         <input
             {{ $attributes->merge(['type' => 'text']) }}
             placeholder="{{ $placeholder }}"
-            class="{{ $icon ? 'pl-10' : 'pl-3' }} w-full cursor-text rounded-lg border border-line bg-panel py-2 pr-9 text-sm text-content placeholder-content-subtle focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:bg-panel"
+            @class([
+                'w-full cursor-text border border-line bg-panel pr-9 text-content placeholder-content-subtle focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500',
+                // 28px en la franja densa, 32 en la normal (LDT-58).
+                'h-7 rounded-md text-[13px]' => $dense,
+                'h-8 rounded-lg text-sm' => ! $dense,
+                'pl-10' => $icon,
+                'pl-2' => ! $icon && $dense,
+                'pl-2.5' => ! $icon && ! $dense,
+            ])
         />
 
         <button

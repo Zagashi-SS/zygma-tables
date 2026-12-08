@@ -1,0 +1,703 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+ * El rail de facetas
+ *
+ * Los valores de un filtro con su cuenta al lado, en una columna a la
+ * izquierda de los datos. Se lee de un vistazo y se pulsa una vez; el panel de
+ * filtros sigue existiendo para acotar fino.
+ *
+ * El rail NO decide dónde vive: cada piel lo coloca. Aquí está lo que es suyo
+ * en todas — la tipografía de la lista, los estados y el comportamiento al
+ * estrecharse. Dónde se sienta es de `_table-full.css` y compañía.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+/* La fila que junta el rail con los datos, y el contenedor que los mide.
+ *
+ * Tiene que ser ÉSTA y no `.zygma-table-caja`, que es la que ya lleva
+ * `container-name: zygma-table`: aquélla envuelve sólo la caja del scroll, y el
+ * rail va a su lado, no dentro. Una `@container zygma-table` sobre el rail no se
+ * evaluaría nunca — y no fallaría, simplemente no se aplicaría. Es el mismo
+ * modo de fallo que dejó al sandbox sin responsive durante semanas.
+ *
+ * Y un contenedor propio y no la ventana porque la misma tabla puede ir ancha
+ * en una pantalla y estrecha dentro de un cajón: quien decide es el sitio donde
+ * está, que es lo que promete el resto del motor. */
+.zygma-table-con-facetas {
+    display: flex;
+    align-items: stretch;
+    min-height: 0;
+
+    container-type: inline-size;
+    container-name: facetado;
+}
+
+/* Lo que queda del ancho es de los datos, y `min-width: 0` para que puedan
+   encogerse: sin él, una tabla ancha empuja el rail fuera de la caja. */
+.zygma-table-con-facetas > :not(.zygma-table-facetas) {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.zygma-table-facetas {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  /* Un filete lo separa de los datos. Es estructura y no adorno: sin él, la
+     lista flota sobre el mismo fondo que la tabla y las dos se leen como una
+     sola cosa con una sangría rara a la izquierda. 1px y del color de los
+     filetes de la casa — la elevación ya la declara la card de alrededor. */
+  border-right: 1px solid var(--ui-line);
+  padding-right: 0.125rem;
+}
+
+/* ── Cuando se pliega, es una CARD y no una columna ────────────────────────
+ *
+ * Un rail que puede desaparecer necesita bordes propios: mientras sólo era una
+ * columna, el filete de la derecha bastaba para separarlo. Plegado a un icono,
+ * sin caja, queda un botón suelto flotando al lado de la tabla y no se lee como
+ * «los filtros están aquí, cerrados».
+ *
+ * Elevación declarada UNA vez —borde, sin sombra— igual que el resto de cajas
+ * de la casa. */
+/* El radio del encabezado, SÓLO cuando el rail es una card.
+ *
+ * Un pelo menor que el de la card —0.75rem menos el 1px del borde—, porque la
+ * curva interior de un borde siempre lo es.
+ *
+ * Puesto en la regla general dejaba el encabezado redondeado también a sangre,
+ * donde no hay caja que redondear: quedaban dos muescas sobre una columna que
+ * llega de borde a borde.
+ *
+ * ⚠ Este radio se puso creyendo que arreglaba el desfase de la esquina superior
+ * derecha, y NO era la causa —lo era un `padding-right` de 2px—. Se queda
+ * porque igualar las dos curvas es correcto por su cuenta, pero el aviso vale
+ * más: se diagnosticó por parecido en vez de midiendo. */
+.zygma-table-facetas:has(.zygma-table-facetas-chevron) .zygma-table-facetas-titulo {
+  border-start-start-radius: 0.6875rem;
+  border-start-end-radius: 0.6875rem;
+}
+
+.zygma-table-facetas:has(.zygma-table-facetas-chevron) {
+  align-self: flex-start;
+  margin-right: 0.75rem;
+
+  /* Un techo, porque una faceta con cuarenta valores crece sin límite y empuja
+     la página — y esta piel es justo la que no se desplaza por dentro.
+     `--zygma-table-alto` es el mismo descuento que usa el área de datos, así que
+     la card nunca pasa de lo que mide la tabla a su lado: dos cajas hermanas
+     que terminan a la misma altura se leen como una fila; una más larga que la
+     otra se lee como un error de montaje. */
+  max-height: var(--zygma-table-alto, calc(100dvh - 22.5rem));
+
+  border: 1px solid var(--ui-line);
+  border-radius: 0.75rem;
+  background-color: var(--ui-panel);
+  overflow: hidden;
+
+  /* Y se deshace lo que la regla base puso para el rail-columna: allí el filete
+     de la derecha ERA la separación de los datos, y los 2px de padding lo
+     despegaban del texto. Aquí sobra: la card ya tiene su borde en los cuatro
+     lados.
+
+     Medido, ése era el desfase de la esquina — 2px de padding más 1px de borde
+     dejaban 3px del fondo de la card asomando a la derecha del encabezado, y
+     donde hay curva se ve como un pico. No era el radio. */
+  border-right-width: 1px;
+  padding-right: 0;
+
+  /* Un ancho fijo y no un porcentaje: lo que va dentro son rótulos de una
+       línea con un número al final, y su largo no depende del ancho de la
+       pantalla. En porcentaje, a 1920px el rail se estira dejando un río de
+       vacío entre el rótulo y su cuenta. */
+  width: var(--zygma-table-facetas-ancho, 13.5rem);
+  flex: none;
+}
+
+.zygma-table-facetas-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+
+  /* El mismo fondo que la cabecera de la tabla —`bg-panel-alt`, lo que lleva el
+     `thead`— y su filete debajo. Las dos cajas son hermanas y están a la misma
+     altura: con fondos distintos se leen como dos cosas de sitios distintos, y
+     con el mismo se leen como una fila de encabezados. */
+  background-color: var(--ui-panel-alt);
+  border-bottom: 1px solid var(--ui-line);
+
+
+
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ui-content);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+
+/* El hover ya no puede ser `panel-alt`: ahora ES el fondo. Un paso corto hacia
+   la tinta, que es lo mínimo que se distingue sin convertir el encabezado en
+   otro color. */
+button.zygma-table-facetas-titulo:hover {
+  background-color: color-mix(in oklab, var(--ui-panel-alt) 93%, var(--ui-content));
+}
+
+button.zygma-table-facetas-titulo:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: -2px;
+}
+
+/* El rótulo se come el hueco libre para empujar el punto y el chevrón a la
+   derecha. Sin esto, el `gap` los deja pegados al texto y el encabezado se lee
+   como cuatro cosas sueltas en vez de dos extremos. */
+.zygma-table-facetas-rotulo {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Dice «hay algo puesto» con el rail cerrado, que es cuando no se puede ver
+   qué. Del color de acento y no rojo: no es un error, es un estado. */
+.zygma-table-facetas-punto {
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background-color: var(--color-primary-500);
+}
+
+.zygma-table-facetas-interruptor {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.25rem;
+  color: var(--ui-content-subtle);
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+
+.zygma-table-facetas-interruptor:hover {
+  background-color: var(--ui-panel-alt);
+  color: var(--ui-content);
+}
+
+/* La lista se desplaza por dentro, no empuja la página: el rail es una columna
+   de altura prestada y con cuarenta valores tiene que caber igual. */
+/* El cuerpo: la lista y los demás filtros, juntos y desplazándose a la vez.
+ *
+ * Que scrollee el cuerpo y no sólo la lista no es un detalle: con veinte
+ * valores, si scrollea la lista el formulario de abajo se queda fuera de la
+ * caja y **no hay forma de llegar a él**. Desplazándose juntos, bajar la lista
+ * te lleva al resto de filtros, que es el orden en que se usan.
+ *
+ * `zygma-table-scroll` es la barra de la casa, la misma de la tabla — propiedades
+ * estándar y no `::-webkit-scrollbar`, por lo que explica `_scroll.css`.
+ *
+ * El ancho fijo es lo que hace que el plegado se lea bien: sin él, el texto se
+ * reordena mientras la columna se cierra y los rótulos van saltando de línea. */
+.zygma-table-facetas-cuerpo {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  width: var(--zygma-table-facetas-ancho, 13.5rem);
+  flex: 1 1 auto;
+
+  /* Vuelve lo ÚLTIMO al abrir —cuando la caja ya está en su sitio— y se va lo
+     primero al cerrar. Es lo que evita ver el texto apretándose contra el borde
+     mientras la columna se estrecha. */
+  transition: opacity 110ms ease-out 250ms;
+}
+
+.zygma-table-facetas-lista {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  padding: 0.25rem 0 0.5rem;
+}
+
+/* El mismo trato que un ítem de la barra lateral: de borde a borde, sin radio y
+   con su filete a la derecha cuando está puesto. Son la misma clase de cosa —una
+   lista que acota lo que se ve a la derecha— y la pantalla no debería decirlo de
+   dos maneras.
+   
+   El filete de 2px a la DERECHA y no a la izquierda, que es lo que hace la barra
+   lateral: aquí además apunta hacia los datos que ese valor está filtrando. */
+.zygma-table-faceta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.375rem 0.75rem;
+
+  border-right: 2px solid transparent;
+  font-size: 0.8125rem;
+  text-align: left;
+  color: var(--ui-content-muted);
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+
+/* El hover no puede ser `panel-alt`: ese es el relleno del encabezado «Filtros»
+   que tiene tres filas más arriba, así que el ítem no subía, lo igualaba. El
+   mismo paso corto hacia la tinta que el encabezado usa para su propio hover,
+   y así los dos suben desde su fondo en vez de encontrarse en el mismo tono.
+
+   No se copia el ítem activo de la barra lateral a propósito: allí no hay un
+   `panel-alt` justo encima con el que empatar. */
+.zygma-table-faceta:hover {
+  background-color: color-mix(in oklab, var(--ui-panel-alt) 92%, var(--ui-content));
+  color: var(--ui-content);
+}
+
+/* El valor puesto, con el trato de un ítem activo de la barra lateral: filete
+ * de 2px a la DERECHA y los mismos tonos.
+ *
+ * A la derecha y no a la izquierda porque es lo que hace el menú — y aquí
+ * además apunta hacia los datos que ese valor está filtrando. (La versión
+ * anterior no llevaba filete por miedo a que siete rayas verticales
+ * compitieran con los rótulos; puesto del lado que mira a la tabla, no
+ * compite: acompaña.) */
+.zygma-table-faceta-puesta {
+  border-right-color: var(--color-primary-500);
+  background-color: var(--color-primary-50);
+  font-weight: 500;
+  color: var(--color-primary-600);
+}
+
+.zygma-table-faceta-puesta:hover {
+  background-color: var(--color-primary-100);
+  color: var(--color-primary-600);
+}
+
+.dark .zygma-table-faceta-puesta {
+  border-right-color: var(--color-primary-400);
+  background-color: color-mix(
+    in oklab,
+    var(--color-primary-950) 50%,
+    transparent
+  );
+  color: var(--color-primary-400);
+}
+
+.dark .zygma-table-faceta-puesta:hover {
+  background-color: color-mix(
+    in oklab,
+    var(--color-primary-950) 70%,
+    transparent
+  );
+  color: var(--color-primary-400);
+}
+
+/* La cuenta.
+ *
+ * `tabular-nums` para que los números se alineen por su columna: sin ellas, un
+ * 1 y un 8 ocupan distinto y la lista de cifras queda en zigzag — que es
+ * exactamente lo que se viene a comparar aquí.
+ *
+ * El tono sale del contenido y no de un gris fijo: sobre el fondo del valor
+ * puesto, un gris se apaga y deja de leerse. `currentColor` lo hereda del
+ * estado en el que esté.
+ *
+ * El 85% se midió, no se eligió. A 12px hace falta 4.5:1, y el 65% con el que
+ * nació no llegaba en ninguno de los tres sitios donde se pinta:
+ *
+ *     sobre la lista, oscuro   3.90    con 85%   5.81
+ *     sobre la lista, claro    3.37              5.47
+ *     sobre la fila puesta     3.37              4.81
+ *
+ * Es el único texto del rail que suspendía, y justo el que se viene a leer:
+ * la cuenta ES el dato: sin ella esto es un filtro más. */
+.zygma-table-faceta-cuenta {
+  flex: none;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in oklab, currentColor 85%, transparent);
+}
+
+/* Un valor sin filas se queda, apagado: su ausencia no se distingue de «nunca
+   existió». Sigue pulsable — el estado vacío de la tabla explica qué pasó. */
+.zygma-table-faceta-vacia {
+  color: var(--ui-content-subtle);
+}
+
+.zygma-table-faceta:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: -2px;
+}
+
+/* ── Plegado ──────────────────────────────────────────────────────────────
+ *
+ * Sólo lo usa la piel que lo pide. Al plegarse, el rail se queda en el ancho
+ * de su interruptor y el título se esconde: lo que queda es el botón para
+ * volver, que es lo único accionable en ese estado. */
+/* Plegado queda el icono y nada más: es un botón cuadrado con el punto encima
+   si hay filtros puestos. El rótulo y el chevrón se van porque a 2.5rem no
+   caben, y lo que tiene que quedar claro de un vistazo no es «se puede plegar»
+   sino «los filtros están aquí».
+
+   El punto se coloca sobre la esquina del icono, que es donde se lee sin
+   ensanchar el botón. */
+.zygma-table-facetas[data-plegado="true"] {
+  width: 2.5rem;
+  /* Y el alto también, o no es un botón: `opacity: 0` esconde el cuerpo pero
+     sigue ocupando su sitio, y plegado quedaba una tira de 40×299 al lado de la
+     tabla. Lo que tiene que quedar es un cuadrado.
+     
+     `height` ADEMÁS de `max-height`: el máximo solo deja que la caja encoja con
+     su contenido, y con el cuerpo a cero se quedaba en 38 — un rectángulo de
+     40×38 que se nota. El máximo es el que anima; el alto fijo es el que hace
+     que sea cuadrado. */
+  max-height: 2.5rem;
+  height: 2.5rem;
+  border-right-width: 1px;
+  padding-right: 0;
+}
+
+.zygma-table-facetas[data-plegado="true"] .zygma-table-facetas-rotulo,
+.zygma-table-facetas[data-plegado="true"] .zygma-table-facetas-chevron {
+  display: none;
+}
+
+/* El cuerpo se va antes que el ancho y vuelve después: cerrando, lo que se ve
+   es la columna estrechándose sobre un hueco ya vacío; abriendo, la caja llega
+   a su sitio y entonces aparece el contenido. Al revés —contenido y ancho a la
+   vez— se ve el texto apretándose contra el borde.
+   
+   Y deja de OCUPAR, no sólo de verse. Con `opacity: 0` a secas seguía en el
+   reparto del flex y se quedaba con 2px: el encabezado bajaba a 36 dentro de un
+   hueco de 38, y esos 2px de fondo de card —más oscuro— se veían como una tira
+   bajo el icono. Medido, no deducido: el cuerpo medía 2px plegado. */
+.zygma-table-facetas[data-plegado="true"] .zygma-table-facetas-cuerpo {
+  opacity: 0;
+  pointer-events: none;
+  flex: 0 0 0;
+  height: 0;
+  min-height: 0;
+  transition: opacity 80ms ease-out;
+}
+
+.zygma-table-facetas[data-plegado="true"] .zygma-table-facetas-titulo {
+  position: relative;
+  justify-content: center;
+  padding-inline: 0;
+
+  /* Llena el cuadrado entero en vez de pedir un alto fijo: dentro de una card
+     de 40px con borde, el contenido son 38 y un `height: 40px` se recorta
+     descentrando el icono. Creciendo, se queda exactamente con lo que hay. */
+  flex: 1 1 auto;
+
+  /* Sin cuerpo debajo no hay nada que separar: el filete quedaría como una raya
+     bajo el icono, que se lee como un subrayado y no como una división.
+     
+     `width: 0` y NO `color: transparent`. Transparente el borde sigue OCUPANDO
+     su píxel, y por ahí se veía el fondo de la card —más oscuro— como una tira
+     bajo el icono: el encabezado se quedaba en 37px dentro de un hueco de 38.
+     Sin ancho, el encabezado llena el cuadrado entero. */
+  border-bottom-width: 0;
+}
+
+.zygma-table-facetas[data-plegado="true"] .zygma-table-facetas-punto {
+  position: absolute;
+  top: 0.4375rem;
+  right: 0.4375rem;
+}
+
+/* Los demás filtros, debajo de la faceta y separados por un filete: son otra
+   cosa —formulario, no lista— y sin la línea el bloque se lee como una lista
+   con dos entradas raras al final.
+
+   El fondo es el del encabezado, y con eso el rail queda en tres planos: sus
+   dos extremos —encabezado y formulario— en `panel-alt`, la lista hundida
+   entre ellos, y el hover del valor como lo único que sube. Se tiñe el pie y
+   no la lista porque la lista es casi todo el rail: teñirla a ella sería subir
+   el rail entero y volver a dejar el formulario sin sitio propio. */
+.zygma-table-facetas-mas {
+  /* El hueco entre filtros, una vez. De él salen también el separador —que va
+     en su mitad— y cuánto se estira la franja del filtro puesto para llegar
+     hasta él. Con los tres números sueltos, cambiar el hueco descuadraba los
+     otros dos y sólo se veía mirando muy de cerca. */
+  --zygma-table-filtro-hueco: 0.625rem;
+
+  /* Y el aire de los extremos, por lo mismo: el primer filtro y el último no
+     tienen separador al que llegar, así que su frontera es el borde del bloque
+     y la franja necesita saber a qué distancia está. */
+  --zygma-table-filtros-arriba: 1.125rem;
+  --zygma-table-filtros-abajo: 0.875rem;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--zygma-table-filtro-hueco);
+  background-color: var(--ui-panel-alt);
+  border-top: 1px solid var(--ui-line);
+  padding: var(--zygma-table-filtros-arriba) 0.75rem var(--zygma-table-filtros-abajo);
+  margin-top: 0.25rem;
+}
+
+/* Un pliegue en el rail se lee como la lista de arriba, no como un campo: va de
+   borde a borde igual que las facetas, y por eso tiene que salirse del padding
+   lateral del bloque —12px por lado, medidos—.
+
+   El margen negativo vive aquí y no en el componente porque depende del padding
+   de QUIEN lo coloca: el pliegue no sabe en qué caja lo van a meter. Lo que sí
+   pone el componente es su modo `flush`, que le quita el marco.
+
+   Sólo el ancho: la sangría del texto se queda en los mismos 12px, que es lo
+   que alinea sus rótulos con «Bebidas» y «Papelería» de la lista de arriba.
+
+   La clase repetida sube la especificidad a (0,3,0). Sin ella empata con el
+   `width: 100%` que la regla de abajo le pone a todo hijo del bloque, y esa
+   gana por ir después: medido, el pliegue se corría a la izquierda pero seguía
+   midiendo 194 en vez de 218, o sea quedaba descuadrado por la derecha. */
+.zygma-table-facetas-mas .zygma-fold-flush.zygma-fold-flush {
+  margin-inline: -0.75rem;
+  width: calc(100% + 1.5rem);
+}
+
+/* Cada filtro, separado del anterior por un filete a sangre.
+ *
+ * Sin marco, lo único que separaba un filtro del siguiente era el hueco, y a
+ * seis apilados eso los deja leyéndose como una lista larga de rótulos sueltos:
+ * «Estado», «Marca», «Proveedor» sin frontera entre ellos.
+ *
+ * Centrado en el hueco —la mitad de los 10px que los separan— y no pegado al
+ * rótulo de abajo, que es lo que haría un `border-top`: así el aire queda igual
+ * por arriba que por abajo y la línea pertenece al espacio entre los dos, no al
+ * de debajo.
+ *
+ * Sale de los 12px del padding por los dos lados para llegar a los bordes del
+ * rail, igual que los pliegues. Y va en `::after` porque el `::before` de un
+ * pliegue abierto ya lo ocupa su filete de acento. */
+.zygma-table-facetas-mas > * + * {
+  position: relative;
+}
+
+.zygma-table-facetas-mas > * + *::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--zygma-table-filtro-hueco) / -2);
+  right: -0.75rem;
+  left: -0.75rem;
+  height: 1px;
+  background-color: var(--ui-line);
+}
+
+/* Lo que no se ve no es un filtro. El primer hijo del bloque es el `<script>`
+   que el componente del pliegue inyecta con `@once`: mide cero, pero cuenta
+   como hermano, y con él delante el PRIMER filtro se pintaba su separador —una
+   línea suelta a 14px del borde de arriba, sin nada encima que separar—. */
+.zygma-table-facetas-mas > :is(script, template, style) + *::after {
+  content: none;
+}
+
+/* Y mientras está abierto, un filete a la IZQUIERDA que agrupa lo desplegado.
+ *
+ * Es el espejo del que marca la faceta puesta: allí va a la derecha porque
+ * apunta a los datos que ese valor filtra; aquí va a la izquierda porque no
+ * apunta a la tabla, abraza sus propias opciones. A sangre y sin marco, ese
+ * filete es lo único que dice dónde empieza y dónde acaba un filtro.
+ *
+ * Un pseudo-elemento y no `border-left` ni `box-shadow: inset`, y las dos
+ * razones se midieron:
+ *
+ *   - El borde empujaría el texto 2px al abrir y lo devolvería al cerrar, y lo
+ *     que se mueve al abrir tiene que ser la lista, no el rótulo que acabas de
+ *     pulsar.
+ *   - El `inset` se pinta DEBAJO del fondo de los hijos: la fila activa y los
+ *     filetes del buscador lo borraban a trozos. De 260 píxeles de alto, 65
+ *     salían del color del fondo en vez del acento.
+ *
+ * `:has()` porque quien sabe si está abierto es el disparador, y lo dice donde
+ * ya lo decía para el lector de pantalla: en `aria-expanded`. Un atributo
+ * propio en el componente sería un segundo sitio donde guardar lo mismo. */
+.zygma-table-facetas-mas .zygma-fold-flush:has([aria-expanded='true']),
+.zygma-table-facetas-mas .zygma-fold-flush:has([data-chosen]) {
+  position: relative;
+}
+
+.zygma-table-facetas-mas .zygma-fold-flush:has([aria-expanded='true'])::before,
+.zygma-table-facetas-mas .zygma-fold-flush:has([data-chosen])::before {
+  content: '';
+  position: absolute;
+
+  /* Medio hueco por arriba y por abajo: así la franja llega a los separadores
+     en vez de acabar donde acaba su caja. Cerrado se notaba —56px de franja en
+     un carril de 68—, y el filtro puesto parecía marcado a medias. */
+  top: calc(var(--zygma-table-filtro-hueco) / -2);
+  bottom: calc(var(--zygma-table-filtro-hueco) / -2);
+  left: 0;
+  z-index: 1;
+  width: 2px;
+  background-color: var(--color-primary-500);
+}
+
+.dark .zygma-table-facetas-mas .zygma-fold-flush:has([aria-expanded='true'])::before,
+.dark .zygma-table-facetas-mas .zygma-fold-flush:has([data-chosen])::before {
+  background-color: var(--color-primary-400);
+}
+
+/* Los extremos llegan al borde del bloque y no a medio hueco.
+ *
+ * Medido con los tres filtros puestos: el primero arrancaba 13px por debajo del
+ * filete de arriba mientras los otros dos encajaban con su separador, y esa
+ * franja suelta era lo que se veía disparejo. El primero no tiene separador
+ * encima —lo anula la regla de los nodos invisibles— ni el último debajo.
+ *
+ * El `<script>` del `@once` es el primer hijo real, de ahí las dos formas: el
+ * pliegue que va detrás de él, y el que de verdad abre el bloque si algún día
+ * ese script no está.
+ *
+ * Y la clase va doblada por lo de siempre en este archivo: la regla que coloca
+ * la franja lleva `:has([data-chosen])`, que suma (0,3,0), y sin doblar esto se
+ * quedaba en (0,2,1) y no llegaba a aplicarse. */
+.zygma-table-facetas-mas > :is(script, template, style) + .zygma-fold-flush.zygma-fold-flush::before,
+.zygma-table-facetas-mas > .zygma-fold-flush.zygma-fold-flush:first-child::before {
+  top: calc(var(--zygma-table-filtros-arriba) * -1);
+}
+
+.zygma-table-facetas-mas > .zygma-fold-flush.zygma-fold-flush:last-child::before {
+  bottom: calc(var(--zygma-table-filtros-abajo) * -1);
+}
+
+/* Y el valor puesto se lee en el color de la faceta puesta de arriba: son la
+   misma clase de cosa —un filtro que está acotando lo que se ve— y la pantalla
+   no debería decirlo de dos maneras.
+ 
+   Sólo el valor, no el rótulo: «Marca» sigue siendo el nombre del filtro lo
+   tenga puesto o no, y teñirlo también convertiría dos líneas en un bloque de
+   color que compite con la lista de arriba. */
+.zygma-table-facetas-mas .zygma-fold-flush:has([data-chosen]) [role='combobox'] > span:first-child {
+  color: var(--color-primary-600);
+}
+
+.dark .zygma-table-facetas-mas .zygma-fold-flush:has([data-chosen]) [role='combobox'] > span:first-child {
+  color: var(--color-primary-400);
+}
+
+/* Lo que se mete aquí se ajusta al rail, venga con el ancho que venga.
+ *
+ * Los filtros de la casa traen `w-64` —256px— porque nacieron para el panel
+ * horizontal, donde sobra sitio. Dentro de una card de 216 se salen 52px por la
+ * derecha y el `overflow: hidden` del plegado se los come: el control aparece
+ * cortado y su botón de limpiar, directamente fuera.
+ *
+ * La clase repetida sube la especificidad a (0,2,0) para ganarle a la utilidad
+ * sin depender del orden de carga. Se arregla aquí y no en el filtro porque el
+ * del ancho raro es el rail: el panel sigue queriendo sus 256. */
+.zygma-table-facetas-mas.zygma-table-facetas-mas > * {
+  width: 100%;
+  min-width: 0;
+
+  /* Y la etiqueta se pega a su control: `gap-2` son 8px pensados para el panel
+     horizontal, donde cada filtro está solo en su columna. Apilados, ese aire
+     separa la etiqueta de su campo tanto como de la siguiente. */
+  gap: 0.25rem;
+}
+
+/* Los controles también se encogen, por lo mismo que el ancho: el del tamaño
+ * raro es el rail —216px y seis filtros uno debajo de otro—, y el panel
+ * horizontal sigue queriendo los suyos. A 62px por filtro, el formulario pedía
+ * 372px: más que la lista entera que tiene encima.
+ *
+ * Medido en el rail, y por qué cada número:
+ *
+ *     alto        38 → 28   el de la franja densa (LDT-58): seis filtros a 32
+ *                           todavía no caben
+ *     texto       14 → 13   la etiqueta ya estaba en 12
+ *     chevrón     56 → 34   `pr-14` se comía el 29% de un campo de 192
+ *
+ * El `padding-right` es sólo del disparador del select: los campos del rango
+ * llevan 32px por su sufijo —el `$`— y ésos no sobran.
+ *
+ * La profundidad del selector no es capricho: el disparador es nieto del grupo
+ * y el botón de limpiar cuelga del envoltorio de iconos, un nivel más adentro.
+ * Apuntando a `button` a secas se le comía el padding al de limpiar. */
+.zygma-table-facetas-mas.zygma-table-facetas-mas input,
+.zygma-table-facetas-mas.zygma-table-facetas-mas > * > * > button {
+  height: 1.75rem;
+  font-size: 0.8125rem;
+}
+
+.zygma-table-facetas-mas.zygma-table-facetas-mas > * > * > button {
+  padding-right: 2.125rem;
+}
+
+/* ── El movimiento, en dos tiempos ────────────────────────────────────────
+ *
+ * Un botón que se convierte en columna no puede hacer las dos cosas a la vez:
+ * creciendo en diagonal se lee como una caja deformándose, no como algo que se
+ * abre. Así que **primero baja y después se ensancha**, y al cerrar lo mismo al
+ * revés — se estrecha y luego sube.
+ *
+ * Los dos tiempos salen de cruzar los retardos: cada estado declara la
+ * transición con la que se LLEGA a él, así que el orden se invierte solo al
+ * volver. Sin eso, cerrar sería el mismo gesto que abrir puesto del derecho, y
+ * se nota.
+ *
+ * El contenido no se mueve en ninguno de los dos: se disuelve, recortado por el
+ * `overflow: hidden` de la card. La curva es la de la casa, la misma que abre
+ * la columna de acciones. */
+
+/* Abriendo: el alto primero, el ancho después de que el alto llegue.
+ *
+ * Y el alto va con OTRA curva, que es lo único que rompe la coherencia aquí a
+ * propósito. `max-height` anima hasta el techo —580px— pero el contenido suele
+ * medir la mitad, así que lo que se ve termina en cuanto el valor cruza esa
+ * altura. Con la exponencial de la casa eso pasa en el primer fotograma: sube
+ * al 70% en 40ms y el «bajar» no se ve. Con la estándar y algo más de tiempo,
+ * el tramo visible dura lo suficiente para leerse como un movimiento.
+ *
+ * La alternativa era `grid-template-rows: 0fr → 1fr`, que sí anima hasta la
+ * altura real del contenido; cuesta reestructurar el cuerpo y aquí no compensa.
+ */
+.zygma-table-facetas {
+  transition:
+    max-height 180ms cubic-bezier(0.4, 0, 0.2, 1),
+    width 150ms cubic-bezier(0.16, 1, 0.3, 1) 130ms;
+}
+
+/* Cerrando: el ancho primero, y el alto cuando ya se estrechó. */
+.zygma-table-facetas[data-plegado="true"] {
+  transition:
+    width 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    max-height 140ms cubic-bezier(0.16, 1, 0.3, 1) 140ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zygma-table-facetas,
+  .zygma-table-facetas-cuerpo {
+    transition: none;
+  }
+}
+
+/* ── En estrecho ──────────────────────────────────────────────────────────
+ *
+ * Un rail es una barra lateral, y en un contenedor estrecho no hay sitio para
+ * una. Se va entero: los mismos valores siguen estando en el panel de filtros,
+ * que es donde caben en vertical.
+ *
+ * Por contenedor y no por ventana, igual que el resto del responsive del
+ * motor: la misma tabla puede ir ancha en una pantalla y estrecha dentro de un
+ * cajón, y quien decide es el sitio donde está. */
+/* 60rem y no 48: el corte no lo decide dónde deja de caber el rail, sino dónde
+   su presencia empieza a ROMPER lo de al lado. Medido: con el rail puesto, la
+   barra de controles envuelve a dos líneas por debajo de unos 960px de fila, y
+   como el alto del área de datos es fijo, lo que sobra empuja el paginador
+   fuera de la pantalla. El rail se va antes de llegar ahí. */
+@container facetado (max-width: 60rem) {
+  .zygma-table-facetas {
+    display: none;
+  }
+}

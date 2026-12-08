@@ -32,7 +32,7 @@
     $narrowed = $search !== '' || $filters > 0;
 @endphp
 
-<div class="mx-auto flex max-w-sm flex-col items-center gap-4 py-6 text-center">
+<div class="zygma-table-vacio mx-auto flex max-w-sm flex-col items-center gap-4 py-6 text-center">
 
     {{-- Las filas que irían aquí, en hueco, con el icono encima. --}}
     <div class="relative">

@@ -67,11 +67,11 @@
         :aria-expanded="abierto.toString()"
         x-tooltip="{{ __('zygma-tables::table.scope.tooltip') }}"
         @class([
-            'shrink-0 cursor-pointer items-center gap-1.5 text-sm transition-colors',
-            'flex h-full border-r border-line px-3.5' => $bare,
-            'inline-flex rounded-r-lg border border-line px-3' => ! $bare,
-            'h-[38px]' => ! $bare && ! $dense,
-            'h-[30px]' => ! $bare && $dense,
+            'shrink-0 cursor-pointer items-center gap-1.5 transition-colors',
+            'flex h-full border-r border-line px-3.5 text-sm' => $bare,
+            'inline-flex border border-line' => ! $bare,
+            'h-8 rounded-r-lg px-2.5 text-sm' => ! $bare && ! $dense,
+            'h-7 rounded-r-md px-2 text-[13px]' => ! $bare && $dense,
             'font-medium text-primary-600 dark:text-primary-400' => $acotado,
             'bg-primary-50 dark:bg-primary-950' => $acotado && ! $bare,
             'text-content-muted hover:bg-panel-alt hover:text-content' => ! $acotado,
@@ -84,7 +84,7 @@
              número; el detalle lo da el aviso de abajo.
 
              Se lee igual para quien no ve el color: el número aparece o no. --}}
-        @svg('lucide-list-filter', 'size-4 shrink-0')
+        @svg('lucide-list-filter', $bare ? 'size-3.5 shrink-0' : 'size-3.5 shrink-0 stroke-[1.5]')
 
         @if ($acotado)
             <span class="tabular-nums">{{ $marcadas }}</span>
@@ -98,12 +98,13 @@
             @endif
         </span>
 
-        @svg('lucide-chevron-down', 'size-3.5 shrink-0 opacity-60')
+        @svg('lucide-chevron-down', 'size-3 shrink-0 opacity-50')
     </button>
 
     {{-- Teleportado como el resto de paneles flotantes de la tabla: el
          `overflow` del área de datos lo recortaría. --}}
-    <template x-teleport="#app-root">
+    {{-- `#app-root` si la app lo tiene, si no `body`: ver `dropdown.blade.php` (LDT-145). --}}
+    <template x-teleport="#app-root, body:not(:has(#app-root))">
         <div
             x-show="abierto"
             x-cloak

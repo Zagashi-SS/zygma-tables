@@ -65,6 +65,17 @@ trait HasSelection
         $this->selectingAll = false;
     }
 
+    /**
+     * Saca filas de la selección: las que se acaban de quitar, para que su
+     * clave no se quede colgada contando en `selectedCount()` (LDT-86).
+     *
+     * @param  string|int|array<int, string|int>  $keys
+     */
+    public function deselect(string|int|array $keys): void
+    {
+        $this->selected = array_values(array_diff($this->selected, array_map(strval(...), (array) $keys)));
+    }
+
     public function clearSelection(): void
     {
         $this->selected = [];

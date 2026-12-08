@@ -1,0 +1,106 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Las filas hijas de una fila desplegada (LDT-55).
+ *
+ * El bloque lleva su propio tono para que no se confunda con las filas del
+ * padre: con los mismos grises que la tabla, la cabecera de las hijas se leía
+ * como una segunda cabecera de la tabla y sus filas como más resultados.
+ *
+ * ── Por qué `accent` y no `primary` ──
+ *
+ * `primary` ya significa algo en el cuerpo: fila SELECCIONADA. Teñir las hijas
+ * del mismo color haría que desplegar pareciera marcar.
+ *
+ * ── Por qué mezclado con el panel ──
+ *
+ * `color-mix` contra `--color-panel` da el tono de los dos temas con una sola
+ * regla —sobre un panel claro sale un azul pálido, sobre uno oscuro un azul
+ * noche— y sale **opaco**: las celdas fijadas heredan el fondo, y uno
+ * translúcido deja ver lo que desfila por debajo (LDT-25).
+ *
+ * El `var()` lleva respaldo porque la escala `accent` es del tema del
+ * consumidor, no del paquete.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+/*
+ * Cada superficie del bloque es una variable con su valor por defecto en el
+ * propio uso, y no un valor calculado en `:root`: una variable derivada en la
+ * raíz se resuelve ahí, y redefinir el tono en una tabla concreta ya no la
+ * alcanzaría. Así la app puede cambiar el tono de todas o pintar cada
+ * superficie a mano.
+ */
+:root {
+  --zygma-table-hija-tono: var(--color-accent-500, #3b82f6);
+}
+
+/* Las dos franjas que encierran el bloque: delgadas, porque marcan el borde y
+   no tienen que pesar más que la fila. */
+[data-hija-margen] td {
+  background-color: var(--zygma-table-hija-margen, var(--color-line-strong));
+}
+
+[data-hija-cabecera] {
+  background-color: var(
+    --zygma-table-hija-cabecera,
+    color-mix(in oklab, var(--zygma-table-hija-tono) 20%, var(--color-panel))
+  );
+}
+
+/* El rótulo también se tiñe: es lo que dice «estas cabeceras son de otro
+   bloque» incluso a quien no distingue bien el fondo. */
+[data-hija-cabecera] th {
+  color: var(
+    --zygma-table-hija-rotulo,
+    color-mix(in oklab, var(--zygma-table-hija-tono) 55%, var(--color-content))
+  );
+}
+
+/* Intercaladas, las dos del mismo tono y más suaves que su cabecera. */
+[data-hija] {
+  background-color: var(
+    --zygma-table-hija-fila,
+    color-mix(in oklab, var(--zygma-table-hija-tono) 6%, var(--color-panel))
+  );
+}
+
+[data-hija][data-par] {
+  background-color: var(
+    --zygma-table-hija-par,
+    color-mix(in oklab, var(--zygma-table-hija-tono) 12%, var(--color-panel))
+  );
+}
+
+/*
+ * Entran y salen con un fundido corto, para que desplegar no sea un salto.
+ *
+ * La entrada es una animación con `backwards` y no `both`: así deja de mandar
+ * en cuanto termina, y la salida —`data-saliendo`, que pone el chevrón antes
+ * de pedirle al servidor que las quite— puede transicionar desde ahí. Con
+ * `both` el último fotograma se quedaba encima y la salida no se veía.
+ */
+[data-hija-de] {
+  animation: zygma-table-hija-entra 180ms ease-out backwards;
+  transition:
+    opacity 150ms ease-in,
+    transform 150ms ease-in;
+}
+
+[data-hija-de][data-saliendo] {
+  opacity: 0;
+  transform: translateY(-0.25rem);
+}
+
+@keyframes zygma-table-hija-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-hija-de] {
+    animation: none;
+    transition: none;
+  }
+}

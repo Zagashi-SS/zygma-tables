@@ -81,4 +81,41 @@ class FilterTest extends TestCase
 
         $this->assertEmpty($query->getQuery()->wheres);
     }
+
+    /**
+     * Un rango con los dos extremos sin poner está VACÍO.
+     *
+     * No es `[]` —es un array con dos cadenas dentro— así que sin esto el filtro
+     * se aplicaría igual y su closure tendría que empezar por el mismo `if` del
+     * que este método libera a los demás. Con seis filtros en una tabla, ese
+     * `if` se olvida en uno.
+     */
+    public function test_un_rango_sin_extremos_cuenta_como_vacio(): void
+    {
+        $this->assertTrue(Filter::isEmpty(['min' => '', 'max' => '']));
+        $this->assertTrue(Filter::isEmpty(['min' => null, 'max' => null]));
+    }
+
+    /** Con uno solo puesto, NO: «de 100 en adelante» es media respuesta legítima. */
+    public function test_un_rango_con_un_extremo_no_esta_vacio(): void
+    {
+        $this->assertFalse(Filter::isEmpty(['min' => '100', 'max' => '']));
+        $this->assertFalse(Filter::isEmpty(['min' => '', 'max' => '500']));
+    }
+
+    /** Y el cero es un extremo, no un hueco. */
+    public function test_el_cero_es_un_extremo_valido(): void
+    {
+        $this->assertFalse(Filter::isEmpty(['min' => 0, 'max' => '']));
+        $this->assertFalse(Filter::isEmpty(0));
+    }
+
+    public function test_el_rango_describe_su_control(): void
+    {
+        $filtro = Filter::make('Peso', 'weight')->range('kg', '0.001');
+
+        $this->assertSame('range', $filtro->control());
+        $this->assertSame('kg', $filtro->unidad());
+        $this->assertSame('0.001', $filtro->paso());
+    }
 }

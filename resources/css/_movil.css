@@ -32,7 +32,7 @@
 
 /* El contenedor es enfocable, así que su foco tiene que verse. */
 .zygma-table-scroll:focus-visible {
-    outline: 2px solid var(--ui-primary-500);
+    outline: 2px solid var(--ui-primary-500, var(--color-primary-500));
     outline-offset: -2px;
 }
 
@@ -82,14 +82,24 @@
        está moviendo.
        Medido: con `--zygma-table-alto: calc(100dvh - 20.25rem)` en una pantalla
        de 812px, la caja se quedaba en 488 mientras las fichas seguían por
-       debajo. */
-    [data-movil='cards'].zygma-table-scroll {
+       debajo.
+       Con la tabla vacía no lo suelta (LDT-61): no hay fichas que se salgan, y
+       el aviso se centra en la caja como en modo tabla, en vez de quedarse
+       arriba. */
+    [data-movil='cards'].zygma-table-scroll:not(:has(tr[data-vacia])) {
         height: auto !important;
         max-height: none !important;
         overflow-y: visible;
     }
 
-    [data-movil='cards'] tbody tr {
+    [data-movil='cards'].zygma-table-scroll:has(tr[data-vacia]) {
+        display: grid;
+        align-content: center;
+    }
+
+    /* La fila del vacío no es una ficha (LDT-61): sin marco ni relleno, el aviso
+       quedaba dentro de una caja de 22px. */
+    [data-movil='cards'] tbody tr:not([data-vacia]) {
         display: flex;
         flex-direction: column;
         position: relative;
@@ -154,7 +164,7 @@
        rótulo en sus celdas —no son columnas— y sin acotar caían aquí las dos:
        fuera de flujo, dejando el separador en 0px de alto con su texto
        invisible. */
-    [data-movil='cards'] tbody tr:not([data-grupo]) td:not([data-label]) {
+    [data-movil='cards'] tbody tr:not([data-grupo]):not([data-vacia]) td:not([data-label]) {
         position: absolute !important;
         top: 0.625rem;
         left: var(--ficha-aire);
@@ -164,6 +174,13 @@
 
     [data-movil='cards'] tbody tr:not([data-grupo]):has(td:not([data-label])) td[data-identidad] {
         padding-left: 2rem;
+    }
+
+    /* El chevrón de las hijas (LDT-55) tampoco lleva rótulo, así que la regla
+       de arriba lo plantaba encima de la casilla. Va a la esquina opuesta. */
+    [data-movil='cards'] tbody tr:not([data-grupo]) td[data-despliegue] {
+        left: auto;
+        right: var(--ficha-aire);
     }
 
     /* Lo demás son pares rótulo/valor, escondidos hasta desplegar. */
@@ -194,7 +211,7 @@
        Y se distinguen por PESO además de por color, porque en lo más estrecho
        la ficha baja a 12px y el rótulo ya estaba ahí: sólo el tono los
        separaba. */
-    [data-movil='cards'] tr[data-abierta] td[data-label]:not([data-identidad]):not([data-acciones]) {
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-label]:not([data-identidad]):not([data-acciones]) {
         display: flex;
         align-items: baseline;
         justify-content: space-between;
@@ -204,7 +221,7 @@
         color: var(--ui-content);
     }
 
-    [data-movil='cards'] tr[data-abierta] td[data-label]:not([data-identidad]):not([data-acciones])::before {
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-label]:not([data-identidad]):not([data-acciones])::before {
         content: attr(data-label);
         flex: 0 0 auto;
         font-size: 0.75rem;
@@ -217,9 +234,19 @@
     /* Lo que el dato lleve dentro se alinea a la derecha con él: sin esto, un
        banco con su cuadrado o unas claves con su icono se quedan pegados a la
        izquierda de su propio hueco y la columna de datos deja de existir. */
-    [data-movil='cards'] tr[data-abierta] td[data-label]:not([data-identidad]):not([data-acciones]) > * {
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-label]:not([data-identidad]):not([data-acciones]) > * {
         margin-left: auto;
         min-width: 0;
+    }
+
+    /* El editor de una celda cubre la celda entera (LDT-76), pero en la ficha
+       la celda lleva su rótulo delante: aquí lo cubierto es sólo el dato, y
+       la referencia pasa a ser su caja y no el `<td>`. La caja se queda con
+       todo lo que el rótulo no usa: encogida al dato, un select medía lo que
+       «Pareja». */
+    [data-movil='cards'] tr[data-abierta] td [data-editable] {
+        position: relative;
+        flex: 1 1 auto;
     }
 
     /* Y la identidad pasa a ser la cabecera de la tarjeta, con su filete. Se
@@ -238,12 +265,6 @@
     [data-movil='cards'] tr[data-abierta] > td {
         margin-inline: calc(var(--ficha-aire) * -1);
         padding-inline: var(--ficha-aire);
-    }
-
-    /* La identidad conserva el hueco del chevrón, ahora contando el aire que
-       acaba de sangrar. */
-    [data-movil='cards'] tr[data-abierta] td[data-identidad] {
-        padding-right: calc(1.75rem + var(--ficha-aire));
     }
 
     [data-movil='cards'] tr[data-abierta]:has(td:not([data-label])) td[data-identidad] {
@@ -282,7 +303,7 @@
     /* Repartidas a lo ancho y no apiñadas a un lado: el pie de la ficha es una
        botonera, y una botonera que ocupa un tercio de su franja deja los otros
        dos leyéndose como espacio sobrante. */
-    [data-movil='cards'] tr[data-abierta] td[data-acciones] {
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] {
         display: flex;
         order: 99;
         /* Embebido: sangra también el relleno de abajo, así que la franja llega
@@ -299,7 +320,7 @@
     /* Y lo que el consumidor meta en el pie se estira con él, envuelto o no:
        casi siempre llega dentro de un `div` propio, y sin esto ese `div` mide
        lo que miden sus botones y el reparto no llega a los botones. */
-    [data-movil='cards'] tr[data-abierta] td[data-acciones] > * {
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] > * {
         flex: 1 1 auto;
         justify-content: space-evenly;
     }
@@ -315,15 +336,15 @@
        El reparto alcanza a los botones y no sólo a lo que los envuelve, porque
        el consumidor casi siempre los mete en un div propio y estirarlo a él no
        estira lo de dentro. */
-    [data-movil='cards'] tr[data-abierta] td[data-acciones] button,
-    [data-movil='cards'] tr[data-abierta] td[data-acciones] a,
-    [data-movil='cards'] tr[data-abierta] td[data-acciones] .zygma-table-acciones,
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] button,
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] a,
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] .zygma-table-acciones,
     /* El desplegable envuelve su disparador en un `shrink-0` propio, así que
        sin nombrarlo el reparto llega al grupo y se para ahí: el botón medía 80
        dentro de su mitad de 129. Y ese envoltorio es un bloque, así que además
        de estirarlo hay que volverlo flex — si no, el `flex` del botón de dentro
        no tiene contra qué repartirse y se queda a su ancho de contenido. */
-    [data-movil='cards'] tr[data-abierta] td[data-acciones] .zygma-table-acciones > * {
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] .zygma-table-acciones > * {
         display: flex;
         flex: 1 1 0;
         width: auto;
@@ -356,15 +377,15 @@
        `+ button`: el interruptor y el disparador no son hermanos —el segundo
        vive dentro del desplegable—, así que un selector de hermandad no los
        encuentra. */
-    [data-movil='cards'] tr[data-abierta] td[data-acciones] .zygma-table-acciones:not(:first-child) {
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] .zygma-table-acciones:not(:first-child) {
         border-left: 1px solid var(--ui-line);
     }
 
     /* Los márgenes con los que el consumidor separa sus controles DENTRO de una
        celda de tabla sobran aquí: el filete ya los separa, y un margen suelto
        descuadra el reparto a partes iguales. */
-    [data-movil='cards'] tr[data-abierta] td[data-acciones] button,
-    [data-movil='cards'] tr[data-abierta] td[data-acciones] a {
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] button,
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] a {
         margin: 0;
     }
 
@@ -372,28 +393,23 @@
        cabe, y ahí el icono ya se entiende por vecindad. Va `aria-hidden`
        porque el nombre accesible lo pone el `aria-label` del botón, y dos
        fuentes para el mismo nombre acaban divergiendo. */
-    [data-movil='cards'] tr[data-abierta] td[data-acciones] .zygma-table-rotulo-pie {
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] .zygma-table-rotulo-pie {
         display: inline;
         font-size: 0.8125rem;
         font-weight: 500;
         line-height: 1;
     }
 
-    /* Un icono, no un objetivo táctil. El dedo abre la ficha tocándola en
-       cualquier sitio, así que estos 44px sólo servían para engordar la caja:
-       forzaban el `min-height` de la identidad y reservaban 3rem a su derecha,
-       y la ficha medía 70px para 21 de contenido. La regla de tamaño mínimo se
-       cumple por el control equivalente, que es la caja entera. */
-    [data-movil='cards'] .zygma-table-desplegar {
+    /* Lo que el consumidor quiere solo en la ficha abierta: un tramo más de la
+       franja de acciones, con su filete. */
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] .zygma-table-solo-desplegada {
         display: flex;
-        width: 1.5rem;
-        height: 1.5rem;
-        top: 0.5rem;
-        right: 0.5rem;
+        border-left: 1px solid var(--ui-line);
     }
 
-    /* Y la ficha se anuncia pulsable. */
-    [data-movil='cards'] tbody tr:not([data-grupo]) {
+    /* Y la ficha se anuncia pulsable. Las filas del bloque de hijas no: no
+       abren nada (LDT-124). */
+    [data-movil='cards'] tbody tr:not([data-grupo]):not([data-vacia]):not([data-hija-de]) {
         cursor: pointer;
     }
 
@@ -421,21 +437,174 @@
         left: auto;
     }
 
-    [data-movil='cards'] .zygma-table-vacia td,
-    [data-movil='cards'] tbody tr:not([data-grupo]) td[colspan] {
+    [data-movil='cards'] tr[data-vacia] td,
+    [data-movil='cards'] tbody tr:not([data-grupo]):not([data-append]) td[colspan] {
         padding: 2.5rem 1rem;
         text-align: center;
     }
+
+    /* La fila del final (LDT-77) lleva lo que la vista le ponga —un botón—,
+       no un mensaje: sin el relleno generoso del estado vacío. */
+    [data-movil='cards'] tbody tr[data-append] td {
+        padding: 0.375rem 0.5rem;
+    }
+
+    /* Las filas hijas (LDT-124). Cada hija es un `<tr>` más del cuerpo, así
+       que la regla de las fichas la volvía una ficha cerrada, y sin identidad
+       que enseñar quedaba en 22px de marco vacío. Se leen siempre abiertas
+       —el padre ya se desplegó para verlas—, con los pares rótulo/valor y el
+       pie de la ficha abierta: por eso sus reglas, más arriba, nombran
+       `:is(tr[data-abierta], tr[data-hija])`.
+
+       Su cabecera sobra: cada celda trae su rótulo en `data-label`, como las
+       del padre, y en fichas el rótulo va junto a su dato. Pintada, era una
+       ficha con cuatro rótulos y ningún valor. Nombra `tbody` para empatar
+       con la regla que vuelve ficha cada fila, y gana por ir después. */
+    [data-movil='cards'] tbody tr[data-hija-cabecera] {
+        display: none;
+    }
+
+    /* El primer par no lleva filete: no tiene una identidad encima. */
+    [data-movil='cards'] tr[data-hija] td[data-label]:nth-child(1 of td[data-label]) {
+        border-top: 0;
+    }
+
+    /* Y la ficha del padre envuelve a sus hijas (LDT-124): es lo que las lee
+       como suyas y no como más resultados de la lista. El padre suelta su
+       borde y sus esquinas de abajo, las filas del bloque —los dos márgenes y
+       cada hija— siguen sus lados, y el margen de abajo la cierra.
+
+       Se arma por tramos porque las hijas son `<tr>` hermanos del padre, no
+       hijos suyos: no hay una caja que pueda dibujar el marco entero. */
+    [data-movil='cards'] tbody tr:has(+ tr[data-hija-margen]) {
+        margin-bottom: 0;
+        border-bottom: 0;
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+
+    [data-movil='cards'] tbody tr[data-hija-de] {
+        margin-block: 0;
+        border-block: 0;
+        border-radius: 0;
+        background-color: var(--ui-panel);
+    }
+
+    /* Los márgenes dejan de ser franjas. El de arriba es el filete que separa
+       al padre de sus hijas, como el que separa las secciones de una ficha
+       abierta; el de abajo, el cierre. */
+    [data-movil='cards'] tbody tr[data-hija-margen] {
+        height: 0.25rem;
+        padding: 0;
+    }
+
+    [data-movil='cards'] tr[data-hija-margen] td {
+        display: none;
+    }
+
+    [data-movil='cards'] tbody tr:not([data-hija-de]) + tr[data-hija-margen] {
+        border-top: 1px solid var(--ui-line);
+    }
+
+    [data-movil='cards'] tbody tr[data-hija-de] + tr[data-hija-margen] {
+        margin-bottom: 0.5rem;
+        border-bottom: 1px solid var(--ui-line);
+        border-radius: 0 0 0.75rem 0.75rem;
+    }
+
+    /* Cada hija, una tarjeta dentro de la ficha. El `<tr>` es el tramo de la
+       ficha de fuera y la tarjeta la dibuja su `::before`, por debajo de las
+       celdas: `isolation` hace que el `z-index` negativo quede encima del
+       fondo de la fila y no se vaya detrás de la tabla. Se descartó pintar el
+       marco de fuera con sombras: redondeadas, dejan muescas entre dos hijas.
+
+       Todas del mismo tono, el de la fila de `_hijas.css`: separadas por aire,
+       alternar se leería como dos clases de hija, igual que en las fichas. */
+    [data-movil='cards'] tbody tr[data-hija] {
+        isolation: isolate;
+        padding: calc(0.25rem + var(--ficha-aire-v)) calc(var(--ficha-aire) * 2);
+    }
+
+    [data-movil='cards'] tbody tr[data-hija]::before {
+        content: '';
+        position: absolute;
+        inset: 0.25rem var(--ficha-aire);
+        z-index: -1;
+        border: 1px solid var(--ui-line);
+        border-radius: 0.5rem;
+        background-color: var(
+            --zygma-table-hija-fila,
+            color-mix(in oklab, var(--zygma-table-hija-tono) 6%, var(--color-panel))
+        );
+    }
+
+    /* La columna fijada pinta `background-color: inherit` en línea, para
+       tapar lo que pasa por debajo al desplazarse. Aquí heredaría el fondo de
+       la ficha de fuera y no el de la tarjeta: era una franja oscura sobre el
+       primer par. En fichas no hay desplazamiento que tapar, y `!important` es,
+       como arriba, lo único que gana a un `style`. */
+    [data-movil='cards'] tr[data-hija] > td {
+        background-color: transparent !important;
+    }
+
+    /* Los filetes de sus pares llegan al borde de la tarjeta, como en la
+       ficha abierta. */
+    [data-movil='cards'] tr[data-hija] > td[data-label]:not([data-acciones]) {
+        margin-inline: calc(var(--ficha-aire) * -1);
+        padding-inline: var(--ficha-aire);
+    }
+
+    /* Y el rótulo se tiñe como la cabecera de las hijas en la tabla: dice «de
+       otro bloque» también a quien no distingue bien el fondo. */
+    [data-movil='cards'] tr[data-hija] td[data-label]:not([data-identidad]):not([data-acciones])::before {
+        color: var(
+            --zygma-table-hija-rotulo,
+            color-mix(in oklab, var(--zygma-table-hija-tono) 55%, var(--color-content))
+        );
+    }
+
+    /* La casilla de la hija va delante de su primer par, como la del padre
+       delante de su identidad. En el sitio de la del padre tapaba el rótulo:
+       la tarjeta la sangra el doble. */
+    [data-movil='cards'] tbody tr[data-hija] > td[data-seleccion]:not([data-label]) {
+        top: calc(0.25rem + var(--ficha-aire-v) + 0.5rem);
+        left: calc(var(--ficha-aire) * 2);
+    }
+
+    [data-movil='cards'] tr[data-hija]:has(> td[data-seleccion]) > td[data-label]:nth-child(1 of td[data-label]) {
+        padding-left: calc(var(--ficha-aire) + 1.75rem);
+    }
+
+    /* Su pie llega al borde de la tarjeta y no al de la ficha, y por dentro de
+       su filete: un botón con fondo se lo comería. Redondea sus esquinas de
+       abajo porque quien dibuja la tarjeta es el `::before`, que no recorta. */
+    [data-movil='cards'] tr[data-hija] > td[data-acciones] {
+        margin-inline: calc(1px - var(--ficha-aire));
+        margin-bottom: calc(1px - var(--ficha-aire-v));
+        border-radius: 0 0 calc(0.5rem - 1px) calc(0.5rem - 1px);
+        overflow: hidden;
+    }
+
+    /* Sin hijas, el aviso va dentro de su tarjeta. Su celda no lleva rótulo
+       —no es una columna—, y la regla de la casilla la sacaba de flujo: la
+       tarjeta quedaba en 28px, vacía, con el texto recortado debajo. El
+       `!important` empata con el de esa regla y gana por ir después. */
+    [data-movil='cards'] tbody tr[data-hija] > td[colspan]:not([data-label]) {
+        position: static !important;
+        padding: 0.75rem var(--ficha-aire);
+        text-align: center;
+    }
+
+    /* El texto viene fijado para el scroll horizontal, que aquí no existe. */
+    [data-movil='cards'] tr[data-hija] > td[colspan] > span {
+        position: static;
+        margin-inline: auto;
+    }
 }
 
-/* El giro del chevron es decoración: quien pidió menos movimiento no lo
-   necesita para saber si la ficha está abierta —lo dice `aria-expanded` y lo
-   dice el contenido—. */
-@media (prefers-reduced-motion: reduce) {
-    .zygma-table-desplegar svg {
-        transition: none !important;
-        transform: none !important;
-    }
+/* Fuera de la ficha abierta no existe. */
+.zygma-table-solo-desplegada {
+    display: none;
 }
 
 /* Sin esto, cada pulsación arrastra el retardo de 300ms que el navegador
@@ -464,8 +633,10 @@
         min-width: max-content;
     }
 
+    /* La banda de los grupos no (LDT-90): su primera celda puede abarcar
+       varias columnas, y fija tapaba los rótulos que pasaban por debajo. */
     [data-movil='scroll'] tbody td:first-child,
-    [data-movil='scroll'] thead th:first-child {
+    [data-movil='scroll'] thead tr:not([data-banda]) th:first-child {
         position: sticky;
         left: 0;
         z-index: 3;
@@ -476,7 +647,7 @@
        no lo preserva y Firefox tiene dos bugs abiertos—, así que la separación
        la marca una sombra, que sí viaja con la celda. */
     [data-movil='scroll'] tbody td:first-child::after,
-    [data-movil='scroll'] thead th:first-child::after {
+    [data-movil='scroll'] thead tr:not([data-banda]) th:first-child::after {
         content: '';
         position: absolute;
         inset-block: 0;
@@ -545,6 +716,48 @@
     }
 }
 
+/* ── La franja de acciones, en dos filas ─────────────────────────────────────
+ *
+ * Con tres tramos —interruptor, uno de `.zygma-table-solo-desplegada` y el menú— la
+ * franja no cabe en un teléfono. Medido en Mis contactos a 390px, el pie mide
+ * 312 y reparte 104 a cada uno, pero «Información» pide 106 sin aire: el icono
+ * se pegaba al tramo de al lado. Ahí el primero se queda solo en la fila de
+ * arriba, centrado, y los otros dos comparten la de abajo (LDT-122).
+ *
+ * El corte sale de medir: 102, 106 y 82 de contenido, más 12px de aire por
+ * lado, dan unos 390 de pie, unos 408 de contenedor. Con 26rem se apila en
+ * cualquier teléfono y sigue en una fila en una tableta. Antes (LDT-57) cortaba
+ * a 20rem y bajaba el menú a todo lo ancho; a 390px ya no se aplicaba.
+ *
+ * Va por orden y no por pieza: el primero, sea cual sea, sube. Con dos tramos
+ * caben siempre, así que la regla exige un tercero.
+ */
+@container zygma-table (max-width: 26rem) {
+    /* Sin hueco: con el `gap` del envoltorio, dos mitades no caben en una fila. */
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] > :has(> :nth-child(3)) {
+        flex-wrap: wrap;
+        gap: 0;
+    }
+
+    /* La fila de abajo: dos mitades, con el filete que la separa de la de
+       arriba. */
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] > :has(> :nth-child(3)) > * {
+        flex: 1 1 50% !important;
+        border-top: 1px solid var(--ui-line);
+    }
+
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] > :has(> :nth-child(3)) > :first-child {
+        flex-basis: 100% !important;
+        border-top: 0;
+    }
+
+    /* El segundo abre la fila de abajo, así que no lleva el filete de la
+       izquierda que lo separaba del primero. */
+    [data-movil='cards'] :is(tr[data-abierta], tr[data-hija]) td[data-acciones] > :has(> :nth-child(3)) > :nth-child(2) {
+        border-left: 0;
+    }
+}
+
 /* El rótulo de un botón del pie de la ficha. Sólo se ve ahí; en el resto de la
    tabla el icono se entiende por vecindad y el texto no cabe. */
 .zygma-table-rotulo-pie {
@@ -571,7 +784,7 @@
 @container tarjeta (max-width: 30rem) {
     /* La misma condición que recorta el rótulo, porque la pista es su relevo:
        mientras el rótulo se lea, un tooltip que lo repite es ruido. */
-    .zygma-table-barra > div:has(.zygma-table-accion ~ .zygma-table-accion ~ .zygma-table-accion) .zygma-table-pista {
+    .zygma-table-barra > div:first-child:has(.zygma-table-accion ~ .zygma-table-accion ~ .zygma-table-accion) .zygma-table-pista {
         position: absolute;
         /* `-1px` y no `0`: el botón tiene borde, y un absoluto se ajusta a la
            caja de relleno. Con `0` el filete queda fuera de la capa y el
@@ -646,6 +859,17 @@
         grid-column: 1 / -1;
     }
 
+    /* La regla de arriba deduce «botón solo» del penúltimo hijo, y eso falla
+       cuando el estado no se pinta —sin permiso de restaurar— o cuando la
+       chapa de orden va detrás de él: «Filtros» se quedaba en un tercio, 103px
+       de 324 (LDT-123). Ésta cuenta sólo los botones: el último que abre fila
+       va solo en ella. La de arriba se queda por el «Filtros» escrito a mano,
+       que no lleva `zygma-table-accion` (`productos-card`). */
+    .zygma-table-barra > div:first-child
+        > .zygma-table-accion:nth-child(3n + 1 of .zygma-table-accion):nth-last-child(1 of .zygma-table-accion) {
+        grid-column: 1 / -1;
+    }
+
     .zygma-table-barra .zygma-table-buscador,
     .zygma-table-barra .zygma-table-estado {
         grid-column: 1 / -1;
@@ -690,8 +914,9 @@
          · el alta siempre cruza las dos columnas, vaya donde vaya.
        
        Así, con solo «Columnas» ese botón sale largo como el de alta; con
-       «Columnas» y «Agrupar» comparten fila; y al aparecer «Masivas» baja a la
-       segunda fila alargada. Nadie tiene que decidir nada al añadir un botón. */
+       «Columnas» y «Agrupar» comparten fila; y «Masivas» es una más, que se
+       empareja con la de al lado (LDT-123). Nadie tiene que decidir nada al
+       añadir un botón. */
     .zygma-table-barra > div:last-child {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -703,17 +928,14 @@
         min-width: 0;
     }
 
-    /* El control de selección cruza las dos columnas. Es una pieza partida
-       —«seleccionar todo» pegado a «Masivas», compartiendo caja y filete— y
-       no dos botones: medido, pide 203px y la celda le daba 146, así que el
-       botón se salía por la derecha. Media fila no le alcanza a ningún ancho
-       de móvil. */
-    .zygma-table-barra .zygma-table-masivas {
-        grid-column: 1 / -1;
-        width: 100%;
-    }
+    /* El control de selección va en pareja, como cualquier otra acción
+       (LDT-123). Antes cruzaba las dos columnas porque con su rótulo no cabe
+       en media fila —pide 182px y a 390px la celda da 158—, pero una fila
+       entera para una casilla, una cifra y un botón dejaba a la acción de al
+       lado sola en la suya: en la app de origen, «Ver cuentas» y Masivas ocupaban dos
+       filas medio vacías. Si se queda sin pareja, cruza por la regla del impar. */
 
-    /* Y sus dos mitades se reparten esa fila: la casilla se queda en lo que
+    /* Y sus piezas se reparten su celda: la casilla se queda en lo que
        mide y «Masivas» toma lo que sobra.
        
        Va en ese orden y no al revés. La casilla es un cuadrado de 16px con su
@@ -747,10 +969,30 @@
         justify-content: center;
     }
 
-    /* El impar sobrante. Se mira el penúltimo hijo porque el último es siempre
-       el alta, que ya cruza por su cuenta: si además contara, la paridad se
-       calcularía sobre un elemento que no compite por la fila. */
-    .zygma-table-barra > div:last-child > *:nth-last-child(2):nth-child(odd) {
+    /* En pareja, el rótulo de Masivas no cabe (LDT-123): pide 182px, la celda
+       da 158 y el botón aplastaba sus dos iconos a 2px. Se recorta con el
+       patrón CLIP, como el de los botones de tres en fila, porque ese texto es
+       el nombre accesible del botón. «En pareja» es la regla del impar negada:
+       si Masivas se queda sola, cruza la fila y conserva el rótulo. */
+    .zygma-table-barra > div:last-child
+        > .zygma-table-masivas:not(:nth-child(odd of :not(.zygma-table-alta)):nth-last-child(1 of :not(.zygma-table-alta)))
+        .zygma-table-rotulo-boton {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        clip: rect(0 0 0 0) !important;
+        white-space: nowrap !important;
+    }
+
+    /* El impar sobrante: la última de las que van en pareja, si cae impar.
+       El alta no cuenta, porque cruza por su cuenta y no compite por media
+       fila: contarla corría la paridad en uno (LDT-120). Masivas tampoco
+       contaba mientras cruzaba; desde que va en pareja, cuenta (LDT-123). La
+       versión de antes miraba el penúltimo hijo suponiendo que el alta iba
+       siempre al final. `of S` cuenta sólo las que casan, estén donde estén. */
+    .zygma-table-barra > div:last-child
+        > :nth-child(odd of :not(.zygma-table-alta)):nth-last-child(1 of :not(.zygma-table-alta)) {
         grid-column: 1 / -1;
     }
 
@@ -816,7 +1058,10 @@
  *
  * `~` encadenado cuenta: tres marcados seguidos significan que hay un tercero.
  * La cuenta va por GRUPO y no por barra, porque cada grupo reparte su propia
- * fila.
+ * fila. Y sólo en el PRIMERO, el único que reparte en tercios (LDT-123). El
+ * segundo reparte en mitades de 158px, donde «Columnas» o «Herramientas»
+ * caben: contar ahí tres botones les quitaba el rótulo sin que les faltara
+ * sitio, y eso pasa en cuanto un consumidor sube un enlace a las acciones.
  *
  * El rótulo se oculta con el patrón CLIP y NO con `display: none`. Es la misma
  * razón que en la cabecera de la tabla: estos botones no tienen `aria-label`,
@@ -828,7 +1073,7 @@
  * queda descentrado por un espacio que ya no separa nada.
  */
 @container tarjeta (max-width: 30rem) {
-    .zygma-table-barra > div:has(.zygma-table-accion ~ .zygma-table-accion ~ .zygma-table-accion) .zygma-table-rotulo-boton {
+    .zygma-table-barra > div:first-child:has(.zygma-table-accion ~ .zygma-table-accion ~ .zygma-table-accion) .zygma-table-rotulo-boton {
         position: absolute !important;
         width: 1px !important;
         height: 1px !important;
@@ -837,7 +1082,21 @@
         white-space: nowrap !important;
     }
 
-    .zygma-table-barra > div:has(.zygma-table-accion ~ .zygma-table-accion ~ .zygma-table-accion) button {
+    .zygma-table-barra > div:first-child:has(.zygma-table-accion ~ .zygma-table-accion ~ .zygma-table-accion) button {
         gap: 0;
+    }
+}
+
+/* En fichas, cada fila se lee sola (LDT-104): sin filete, como la banda de
+   grupos de columnas, que en fichas no sale. El filete pisaba además el borde
+   fino que separa cada par rótulo/valor dentro de la ficha, y se le devuelve.
+   Lo compartido lo enseña la copia de cada fila (LDT-106). */
+@container zygma-table (max-width: 40rem) {
+    [data-movil='cards'] .zygma-table-corte-filas > td {
+        border-top: 0 !important;
+    }
+
+    [data-movil='cards'] .zygma-table-corte-filas > td[data-label]:not([data-identidad]):not([data-acciones]) {
+        border-top: 1px solid var(--ui-line) !important;
     }
 }

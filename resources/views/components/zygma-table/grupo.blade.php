@@ -49,7 +49,7 @@
 
 <tr data-grupo class="bg-panel-alt">
     @if ($selectable)
-        <td style="{{ $fijadaSeleccion(3) }}" class="w-12 border-y border-line bg-panel-alt px-4 py-2">
+        <td style="{{ $fijadaSeleccion(3) }}" data-seleccion class="w-8 border-y border-line bg-panel-alt px-2 py-2 text-center">
             {{-- Marca las filas del grupo que están en esta página, que es lo
                  mismo que hace la casilla de la cabecera con las de la página
                  entera. El guion aparece cuando sólo una parte está marcada, y
@@ -75,6 +75,10 @@
         </td>
     @endif
 
+    @if ($expandible ?? false)
+        <td style="{{ $fijadaDespliegue(3) }}" data-despliegue class="w-6 border-y border-line bg-panel-alt px-0 py-2"></td>
+    @endif
+
     <td
         colspan="{{ count($visibles) }}"
         class="sticky border-y border-line bg-panel-alt px-4 py-2"
@@ -85,11 +89,12 @@
         {{-- Sin versalitas: el rótulo es un nombre propio —una categoría, un
              banco, una persona— y en mayúsculas se lee peor que el dato que
              encabeza. El peso y el filete ya lo separan de las filas. --}}
-        {{-- El anclaje arranca DESPUÉS de la columna de masivas —3rem de ancho—
-             más el relleno de la celda. Con `left: 1rem` a secas, el rótulo se
-             plantaba encima de la casilla del grupo en cuanto se desplazaba. --}}
+        {{-- El anclaje arranca DESPUÉS de las columnas que pinta la vista
+             —casillas y chevrón, `$origen`— más el relleno de la celda. Con
+             `left: 1rem` a secas, el rótulo se plantaba encima de la casilla
+             del grupo en cuanto se desplazaba. --}}
         <span class="sticky flex w-fit items-center gap-2"
-              style="left: {{ $selectable ? '4rem' : '1rem' }}">
+              style="left: {{ $origen ? 'calc('.$origen.' + 0.5rem)' : '1rem' }}">
             {{-- Con `@group($row) … @endgroup` la vista pinta lo que encabeza:
                  el retrato de la persona, el logotipo del banco. Sin bloque, el
                  icono de la columna, que es lo que sirve para la mayoría. --}}

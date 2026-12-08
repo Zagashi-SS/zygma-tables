@@ -5,9 +5,10 @@
     "license": "MIT",
     "require": {
         "php": "^8.5",
-        "illuminate/support": "^13.0",
         "illuminate/database": "^13.0",
-        "livewire/livewire": "^4.0"
+        "illuminate/support": "^13.0",
+        "livewire/livewire": "^4.0",
+        "mallardduck/blade-lucide-icons": "^2.0"
     },
     "require-dev": {
         "orchestra/testbench": "^11.0",

@@ -296,7 +296,20 @@ trait HasTable
      */
     public function paginateTable(Builder $query): LengthAwarePaginator
     {
-        return $query->paginate($this->quantity, pageName: $this->pageName());
+        $pagina = $query->paginate($this->quantity, pageName: $this->pageName());
+
+        // Y las hijas de las filas abiertas, si el componente las tiene
+        // (LDT-55). Va aquí y no en la vista porque son UNA consulta para toda
+        // la página: pedirlas al pintar cada fila serían N.
+        //
+        // `method_exists` y no una interfaz, por lo mismo que `clearSelection()`
+        // en `resultSetChanged()`: el núcleo no sabe que el trait existe, y una tabla
+        // sin él no ejecuta esta línea.
+        if (method_exists($this, 'loadChildRows')) {
+            $this->loadChildRows($pagina->getCollection());
+        }
+
+        return $pagina;
     }
 
     /**
@@ -308,10 +321,25 @@ trait HasTable
      */
     public function updating(string $property, mixed $value): void
     {
-        if (! $this->changesResultSet($property)) {
-            return;
+        if ($this->changesResultSet($property)) {
+            $this->resultSetChanged();
         }
+    }
 
+    /**
+     * Lo que pasa cuando cambia el conjunto: vuelve a la página 1, suelta la
+     * selección y cierra las filas desplegadas.
+     *
+     * Lo llama `updating()` para lo que llega del navegador, y cada método que
+     * cambia el conjunto desde el servidor —quitar un filtro, cambiar dónde se
+     * busca—, que no pasan por ese hook: con «todas las que coinciden», quitar
+     * el filtro dejaba viva la selección, y exportar salía sobre la tabla
+     * entera (LDT-136). Protegido y no público, para que el navegador no pueda
+     * llamarlo; la app sí, desde su propio cambio de conjunto, como el universo
+     * de `HasSoftDeletes`.
+     */
+    protected function resultSetChanged(): void
+    {
         $this->resetPage($this->pageName());
 
         // Y si el componente selecciona filas, la selección se cae con ellas:
@@ -319,6 +347,32 @@ trait HasTable
         // filtros, y una acción masiva no debe cambiar de alcance sola (LDT-4).
         if (method_exists($this, 'clearSelection')) {
             $this->clearSelection();
+        }
+
+        // Y las filas desplegadas se cierran, con sus hijas soltadas: al
+        // filtrar, una abierta puede dejar de existir y se quedarían filas
+        // hijas colgando de un padre que ya no se ve (LDT-55).
+        if (method_exists($this, 'resetChildRows')) {
+            $this->resetChildRows();
+        }
+    }
+
+    /**
+     * Un filtro que llega en `null` vuelve a su valor por defecto (LDT-100).
+     *
+     * Es lo que deja un select de la app al limpiarlo, como `<x-zygma-select>`.
+     * En una propiedad `string`, Livewire no puede guardar el `null` y la
+     * deja sin inicializar, y el siguiente render revienta al leerla. Y
+     * limpiar quiere decir lo mismo que `clearFilter()`: lo que la clase
+     * declara, que puede ser «activo» y no «sin filtrar».
+     *
+     * Con el nombre del trait y no como `updated()`, para que un `updated()`
+     * del componente no lo tape.
+     */
+    public function updatedHasTable(string $property, mixed $value): void
+    {
+        if ($value === null && str_starts_with($property, 'filter') && property_exists($this, $property)) {
+            $this->reset($property);
         }
     }
 
@@ -341,7 +395,7 @@ trait HasTable
     public function clearFilters(): void
     {
         $this->reset($this->filterProperties());
-        $this->resetPage($this->pageName());
+        $this->resultSetChanged();
     }
 
     /**
@@ -363,7 +417,88 @@ trait HasTable
         }
 
         $this->reset($property);
-        $this->resetPage($this->pageName());
+        $this->resultSetChanged();
+    }
+
+    /**
+     * Los filtros con valor, descritos para pintarlos como chapas y quitarlos
+     * de uno en uno.
+     *
+     * La vista los escribía a mano —`if ($filterActive !== '') { ... }` por
+     * filtro y por piel—, y eso repite lo que el filtro ya declara:
+     * `Filter::make('Marca', 'brand')` trae su etiqueta, el nombre de su
+     * propiedad y su control. Lo único que la vista sabía y el motor no era
+     * cómo se lee un id, y eso lo contestan las opciones del propio filtro.
+     *
+     * Devuelve `property` y no un closure ni un índice: es lo que
+     * `clearFilter()` acepta, y así la vista no traduce nada.
+     *
+     * @return list<array{label: string, value: string, property: string}>
+     */
+    public function activeFilterChips(): array
+    {
+        $chapas = [];
+
+        foreach ($this->filters() as $filtro) {
+            $propiedad = $filtro->property();
+
+            // Un filtro puede declararse sin propiedad pública que lo respalde
+            // —una faceta que el componente resuelve por su cuenta—, y pedirle
+            // el valor a lo que no existe es un error, no una chapa vacía.
+            if (! property_exists($this, $propiedad)) {
+                continue;
+            }
+
+            $valor = $this->{$propiedad};
+
+            if (Filter::isEmpty($valor)) {
+                continue;
+            }
+
+            $chapas[] = [
+                'label' => $filtro->label,
+                'value' => $this->describeFilterValue($filtro, $valor),
+                'property' => $propiedad,
+            ];
+        }
+
+        return $chapas;
+    }
+
+    /**
+     * El valor de un filtro, tal como se lee en su chapa.
+     *
+     * Un rango no se lee como un array y un id no se lee como un número: la
+     * chapa enseña lo que el usuario eligió, no lo que la consulta usa. De ahí
+     * que el rango se diga en palabras cuando le falta un extremo — «desde 100»
+     * es una media respuesta legítima, y la más usada.
+     */
+    protected function describeFilterValue(Filter $filtro, mixed $valor): string
+    {
+        if ($filtro->control() === 'range' && is_array($valor)) {
+            $unidad = $filtro->unidad() === '' ? '' : ' '.$filtro->unidad();
+            $min = trim((string) ($valor['min'] ?? ''));
+            $max = trim((string) ($valor['max'] ?? ''));
+
+            return match (true) {
+                $min !== '' && $max !== '' => __('zygma-tables::table.chips.range', ['min' => $min.$unidad, 'max' => $max.$unidad]),
+                $min !== '' => __('zygma-tables::table.chips.from', ['min' => $min.$unidad]),
+                default => __('zygma-tables::table.chips.to', ['max' => $max.$unidad]),
+            };
+        }
+
+        $opciones = Filter::labels($filtro->options());
+
+        // Un multiselect enseña los suyos en una sola chapa: son un filtro, y
+        // quitarlos de uno en uno es lo que hace el propio control.
+        if (is_array($valor)) {
+            return implode(', ', array_map(
+                fn (mixed $uno): string => (string) ($opciones[$uno] ?? $uno),
+                $valor,
+            ));
+        }
+
+        return (string) ($opciones[$valor] ?? $valor);
     }
 
     /**
@@ -536,8 +671,7 @@ trait HasTable
         $columnas = $this->ordenarColumnas($this->columns());
 
         // La que identifica la fila es la primera que **no** es la de acciones:
-        // esa va delante por posición, pero lo que hace legible una fila es su
-        // nombre o su código, no sus botones.
+        // lo que hace legible una fila es su nombre o su código, no sus botones.
         $primera = null;
         foreach ($columnas as $column) {
             if ($column->index !== 'action') {
@@ -767,15 +901,11 @@ trait HasTable
     }
 
     /**
-     * Pone la columna de acciones delante, justo después de las casillas.
+     * Pone la columna de acciones al final, detrás del orden que dejó el usuario.
      *
-     * Se declara donde se lea mejor —al final de `columns()`, que es donde
-     * cae natural leer «y además, acciones»— y el motor la coloca. Así ninguna
-     * tabla depende de acordarse, y las cuatro salen iguales.
-     *
-     * Va delante porque es lo que se busca con el ratón ya puesto sobre la
-     * casilla de selección, y porque al final de una tabla ancha queda al otro
-     * extremo de la fila que estabas leyendo.
+     * Se declara donde sea y el motor la coloca, así ninguna tabla depende de
+     * acordarse. Va al final porque la fila se lee primero por sus datos: las
+     * acciones son lo último que se busca, no lo primero que se ve (LDT-56).
      *
      * @param  array<int, Column>  $columnas
      * @return array<int, Column>
@@ -792,7 +922,7 @@ trait HasTable
 
         $resto = array_filter($columnas, fn (Column $c): bool => $c->index !== 'action');
 
-        return [...array_values($acciones), ...array_values($resto)];
+        return [...array_values($resto), ...array_values($acciones)];
     }
 
     /**
@@ -962,7 +1092,7 @@ trait HasTable
         foreach ($this->headers() as $cabecera) {
             // La de acciones se queda fuera del orden entero, y por eso tampoco
             // se puede mover: su sitio lo decide el motor por la misma razón
-            // por la que va delante, y dejarla suelta lo desharía.
+            // por la que va al final (LDT-56), y dejarla suelta lo desharía.
             if ($cabecera['index'] === 'action') {
                 continue;
             }
@@ -1105,8 +1235,31 @@ trait HasTable
             return [];
         }
 
-        $clave = $columna->groupKey();
+        return $this->contarPor($query, $columna->groupKey());
+    }
 
+    /**
+     * Cuántas filas hay por cada valor de una columna, sobre la consulta YA
+     * acotada y sin la paginación.
+     *
+     * Lo usan el agrupamiento y el rail de facetas, y por eso vive suelto: son
+     * la misma cuenta contada dos veces si cada uno la escribe. Si se separan,
+     * la lista dice una cosa y el encabezado de su grupo otra — y las dos se
+     * ven a la vez en la misma pantalla.
+     *
+     * Lo delicado es lo que se DESHACE de la consulta. El orden se quita porque
+     * un `ORDER BY` sobre una columna que no está en el `GROUP BY` es un error
+     * en Postgres, y el límite y el desplazamiento porque contar la página
+     * actual no es contar: la cuenta que sirve es la del conjunto entero.
+     *
+     * Un valor nulo vuelve con la clave vacía —así traduce PHP el `NULL` de la
+     * base—, así que quien lo pinte tiene ahí su «sin valor» sin pedir nada.
+     *
+     * @param  Builder<Model>  $query
+     * @return array<array-key, int> valor => total
+     */
+    private function contarPor(Builder $query, string $clave): array
+    {
         $consulta = (clone $query)->reorder();
         $consulta->getQuery()->limit = null;
         $consulta->getQuery()->offset = null;
@@ -1118,6 +1271,62 @@ trait HasTable
             ->pluck('total', $clave)
             ->map(fn ($total): int => (int) $total)
             ->all();
+    }
+
+    /**
+     * El filtro marcado como faceta, si lo hay.
+     *
+     * Sólo uno: el rail que la pinta es una columna de la pantalla, no una
+     * lista de listas. Si dos lo declaran, gana el primero y el segundo es un
+     * descuido — se avisa en vez de elegir en silencio.
+     */
+    public function faceta(): ?Filter
+    {
+        $facetas = array_values(array_filter(
+            $this->filters(),
+            fn (Filter $filtro): bool => $filtro->esFaceta(),
+        ));
+
+        if (count($facetas) > 1) {
+            throw new LogicException(
+                'Dos filtros declaran ->faceta(): «'.$facetas[0]->label.'» y «'.$facetas[1]->label.'». '
+                .'El rail pinta una sola, así que elegir por ti sería esconder el error.'
+            );
+        }
+
+        return $facetas[0] ?? null;
+    }
+
+    /**
+     * Cuántas filas hay por cada valor de la faceta.
+     *
+     * **Recibe la consulta SIN filtrar y aplica ella los filtros que tocan.**
+     * No es comodidad: la cuenta tiene que salir con todos los filtros puestos
+     * MENOS el de la propia faceta, y ésa es justo la combinación que quien
+     * llama no tiene a mano — su `$query` ya trae todo aplicado. Pedirle que
+     * construya una consulta a medias es pedirle que se equivoque.
+     *
+     * Por qué la faceta no se cuenta a sí misma: con su filtro aplicado, el
+     * valor elegido enseñaría su total y los demás un cero, y entonces el rail
+     * deja de servir para lo único que sirve — cambiar de valor sabiendo a
+     * dónde vas. Los demás filtros sí cuentan, porque el rail describe lo que
+     * hay DENTRO de lo que ya acotaste.
+     *
+     * @param  Builder<Model>  $query  la consulta base, sin filtros
+     * @return array<array-key, int>
+     */
+    public function facetCounts(Builder $query): array
+    {
+        $faceta = $this->faceta();
+
+        if ($faceta === null) {
+            return [];
+        }
+
+        return $this->contarPor(
+            $this->applyFilters($query, excepto: $faceta),
+            $faceta->claveDeFaceta(),
+        );
     }
 
     /**
@@ -1170,9 +1379,13 @@ trait HasTable
      * ya gobierna `clearFilters()` y el reseteo de página. `Filter::make('Rol',
      * 'role')` lee de `$filterRole` (LDT-1).
      */
-    protected function applyFilters(Builder $query): Builder
+    protected function applyFilters(Builder $query, ?Filter $excepto = null): Builder
     {
         foreach ($this->filters() as $filter) {
+            if ($excepto !== null && $filter->index === $excepto->index) {
+                continue;
+            }
+
             $property = $filter->property();
 
             if (! property_exists($this, $property)) {
@@ -1288,14 +1501,14 @@ trait HasTable
             $this->searchIn = $suelo !== null ? [$suelo] : [];
         }
 
-        $this->resetPage($this->pageName());
+        $this->resultSetChanged();
     }
 
     /** Devuelve la búsqueda a todas las columnas. */
     public function clearSearchScope(): void
     {
         $this->searchIn = array_column($this->searchScopeOptions(), 'index');
-        $this->resetPage($this->pageName());
+        $this->resultSetChanged();
     }
 
     /**

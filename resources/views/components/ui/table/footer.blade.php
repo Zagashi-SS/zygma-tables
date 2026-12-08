@@ -36,7 +36,7 @@
             <span class="relative inline-flex">
                 <select
                     wire:model.live="quantity"
-                    class="cursor-pointer appearance-none rounded-lg border border-line bg-panel py-1.5 pl-3 pr-8 text-sm text-content tabular-nums transition-colors duration-150 hover:border-primary-400 focus-visible:border-primary-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+                    class="h-8 cursor-pointer appearance-none rounded-lg border border-line bg-panel pl-2.5 pr-7 text-sm text-content tabular-nums transition-colors duration-150 hover:border-primary-400 focus-visible:border-primary-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
                 >
                     @foreach ($options as $option)
                         <option value="{{ $option }}">{{ $option }}</option>

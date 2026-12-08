@@ -89,7 +89,7 @@
 
     Lo que cambia al abrir es su estado —fondo y color—, no su posición.
 
-    **Con más de tres acciones**, `Column::action()->actionsAs('menu')`: a partir
+    **Con más de tres acciones**, `mode="menu"` en este componente: a partir
     de ahí ni reservando caben, y una fila de seis iconos ya no se lee de un
     vistazo — se busca en ella, que es justo para lo que existe un menú.
 
@@ -232,7 +232,7 @@
              tapan. Con un `absolute` propio quedaba por debajo —comprobado:
              `elementFromPoint` sobre el menú devolvía un `<td>`— y encima
              recortado por `.zygma-table-scroll`. --}}
-        <x-ui.table.dropdown :width="$modo === 'grid' ? 172 : 200">
+        <x-ui.table.dropdown :width="$modo === 'grid' ? 172 : 200" :label="__('zygma-tables::table.actions.more')">
             <x-slot:trigger>
                 <button
                     type="button"

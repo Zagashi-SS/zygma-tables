@@ -1,8 +1,10 @@
-@props(['label', 'placeholder' => 'Todos', 'options' => [], 'inline' => false])
+@props(['label', 'placeholder' => 'Todos', 'options' => [], 'inline' => false, 'dense' => false])
 
 @php
     // Extrae el nombre de la propiedad Livewire desde wire:model o wire:model.live
     $propName = $attributes->whereStartsWith('wire:model')->first() ?? '';
+    // Una lista de zygma-ui se lee como mapa: este control no pinta grupos ni iconos (LDT-114).
+    $options = \Zygma\Tables\Filter::labels($options);
 @endphp
 
 <div
@@ -57,7 +59,12 @@
             type="button"
             @if ($inline) aria-label="{{ $label }}" @endif
             @click="toggle($el)"
-            class="flex w-full cursor-pointer items-center rounded-lg border border-line bg-panel py-2 pl-3 pr-14 text-left text-sm text-content transition-colors hover:border-primary-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            @class([
+                'flex w-full cursor-pointer items-center border border-line bg-panel pr-14 text-left text-content transition-colors hover:border-primary-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500',
+                // 28px en la franja densa, 32 en la normal (LDT-58).
+                'h-7 rounded-md pl-2 text-[13px]' => $dense,
+                'h-8 rounded-lg pl-2.5 text-sm' => ! $dense,
+            ])
             :class="value ? 'border-primary-400' : ''"
         >
             <span class="truncate" :class="value ? 'text-content' : 'text-content-subtle'" x-text="selectedLabel()"></span>
@@ -81,7 +88,8 @@
     </div>
 
     {{-- Panel teletransportado --}}
-    <template x-teleport="#app-root">
+    {{-- `#app-root` si la app lo tiene, si no `body`: ver `dropdown.blade.php` (LDT-145). --}}
+    <template x-teleport="#app-root, body:not(:has(#app-root))">
         <div
             x-ref="panel"
             x-show="open"
@@ -93,7 +101,7 @@
             x-transition:leave-start="opacity-100 translate-y-0"
             x-transition:leave-end="opacity-0 -translate-y-1"
             :style="`position:fixed; top:${pos.top}px; left:${pos.left}px; width:${pos.width}px; z-index:9999;`"
-            class="overflow-hidden rounded-lg border border-line bg-white shadow-lg dark:border-dark-600 dark:bg-dark-700"
+            class="overflow-hidden rounded-lg border border-line bg-panel shadow-lg"
         >
             {{-- Búsqueda --}}
             <div class="border-b border-line p-2">
@@ -115,7 +123,7 @@
                 <button
                     type="button"
                     @click="select('')"
-                    class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-gray-50 dark:hover:bg-dark-600"
+                    class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-panel-alt"
                     :class="!value ? 'text-primary-600 dark:text-primary-400 font-medium' : 'text-content-muted'"
                 >
                     {{ $placeholder }}
@@ -125,7 +133,7 @@
                     <button
                         type="button"
                         @click="select(val)"
-                        class="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm transition-colors hover:bg-gray-50 dark:hover:bg-dark-600"
+                        class="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm transition-colors hover:bg-panel-alt"
                         :class="value === val ? 'text-primary-600 dark:text-primary-400 font-medium' : 'text-content'"
                     >
                         <span x-text="text.charAt(0).toUpperCase() + text.slice(1)"></span>

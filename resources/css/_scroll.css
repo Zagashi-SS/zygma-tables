@@ -41,3 +41,42 @@
 .zygma-table-scroll tbody tr:last-child {
     border-bottom: 1px solid var(--ui-line);
 }
+
+/* La sombra de la columna de Acciones, sólo mientras queda tabla debajo
+ * (LDT-126).
+ *
+ * La columna va pegada a la derecha (LDT-56) y su sombra es lo único que dice
+ * «la tabla sigue». Fija, salía igual con el scroll al final, y una columna
+ * tapada a medias se leía como cortada y no como desplazable.
+ *
+ * Sin JS: es una animación ligada al scroll horizontal. Mientras queda
+ * recorrido, está activa y pinta la sombra; al final sale de su rango y, sin
+ * `fill`, la celda se queda sin ninguna. Si la tabla cabe no hay recorrido, la
+ * línea de tiempo está inactiva y tampoco. Va con `nearest` y no contra la caja
+ * del motor porque en la piel a sangre lo que se desplaza es la caja de la piel.
+ *
+ * El aspecto es una sola variable, para que la app lo cambie desde fuera. Por
+ * defecto, un filete de `--ui-line-strong` más la sombra: en oscuro una sombra
+ * negra no se ve sobre un panel casi negro y el filete sí, y como el token ya
+ * cambia con el modo no hace falta una regla `.dark`.
+ *
+ * Sin soporte (Baseline desde octubre de 2026) no sale sombra, y la barra de
+ * scroll sigue siendo el aviso.
+ */
+@keyframes zygma-table-sombra-acciones {
+    from,
+    to {
+        box-shadow: var(--zygma-table-sombra-acciones, inset 1px 0 0 var(--ui-line-strong), -6px 0 8px -6px rgb(0 0 0 / 0.25));
+    }
+}
+
+@supports (animation-timeline: scroll()) {
+    .zygma-table-scroll :is(th, td)[data-acciones] {
+        animation: zygma-table-sombra-acciones linear;
+        /* Detrás del atajo `animation`, que la devuelve a `auto`. */
+        animation-timeline: scroll(nearest inline);
+        /* Hasta 1px antes del final: en el final justo la animación aún cuenta
+           como activa, y la sombra se quedaba con todo a la vista. */
+        animation-range: normal calc(100% - 1px);
+    }
+}

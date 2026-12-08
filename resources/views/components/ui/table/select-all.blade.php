@@ -49,15 +49,15 @@
         'flex h-full border-r border-line px-3.5' => $bare,
         // Sin borde derecho: el filete que parte el control es el borde
         // izquierdo del menú de masivas, y dos bordes contiguos pintan 2px.
-        'inline-flex rounded-l-lg border border-r-0 border-line bg-panel' => ! $bare,
+        'inline-flex border border-r-0 border-line bg-panel' => ! $bare,
         // Cuadrado y a la altura exacta de los botones con etiqueta: sin texto
         // que lo estire, el padding solo lo dejaba 4px más bajo que sus vecinos.
-        'size-[30px]' => ! $bare && $dense,
-        'size-[38px]' => ! $bare && ! $dense,
+        'size-7 rounded-l-md' => ! $bare && $dense,
+        'size-8 rounded-l-lg' => ! $bare && ! $dense,
         'text-primary-600 dark:text-primary-400' => $total > 0 && $todo,
         'text-content-muted hover:bg-panel-alt hover:text-content' => $total > 0 && ! $todo,
     ])
 >
-    @svg($todo ? 'lucide-square-x' : 'lucide-square-check', 'size-4')
+    @svg($todo ? 'lucide-square-x' : 'lucide-square-check', $bare ? 'size-4' : 'size-3.5 stroke-[1.5]')
 
 </button>

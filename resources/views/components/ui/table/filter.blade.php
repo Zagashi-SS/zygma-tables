@@ -12,7 +12,7 @@
     entonces lo pinta la vista y eso es exactamente lo que el motor no debe
     decidirle.
 --}}
-@props(['filter'])
+@props(['filter', 'dense' => false])
 
 @php
     $propiedad = $filter->property();
@@ -23,6 +23,7 @@
         :label="$filter->label"
         :options="$filter->options()"
         :placeholder="$filter->placeholder() ?: __('zygma-tables::table.filters')"
+        :dense="$dense"
         wire:model.live="{{ $propiedad }}"
     />
 @elseif ($filter->control() === 'toggle')

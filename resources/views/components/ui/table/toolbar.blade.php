@@ -47,7 +47,7 @@
                 type="search"
                 placeholder="{{ __('zygma-tables::table.search') }}"
                 @class([
-                    'w-full border border-line bg-panel py-2 pl-9 pr-3 text-sm text-content placeholder-content-subtle focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500',
+                    'h-8 w-full border border-line bg-panel pl-9 pr-3 text-sm text-content placeholder-content-subtle focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500',
                     'rounded-lg' => ! $conAmbito,
                     // Sin borde derecho: el filete que parte el control es el
                     // borde izquierdo del selector, y dos bordes contiguos
@@ -70,10 +70,10 @@
             :class="showFilters || @js($active > 0)
                 ? 'border-primary-500 bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400'
                 : 'border-line bg-panel text-content-muted hover:bg-panel-alt hover:text-content dark:bg-panel'"
-            class="zygma-table-accion relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition-colors"
+            class="zygma-table-accion relative inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-sm transition-colors"
         >
             <x-ui.table.hint :text="__('zygma-tables::table.filters_hint')" />
-            @svg('lucide-sliders-horizontal', 'size-4')
+            @svg('lucide-sliders-horizontal', 'size-3.5 stroke-[1.5]')
             <span class="zygma-table-rotulo-boton">{{ __('zygma-tables::table.filters') }}</span>
             @if ($active)
                 <span class="flex size-2 rounded-full bg-primary-500"></span>

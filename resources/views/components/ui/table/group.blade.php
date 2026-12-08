@@ -24,7 +24,7 @@
     $activa = collect($columns)->firstWhere('index', $active);
 @endphp
 
-<x-ui.table.dropdown :width="224" :class="'zygma-table-accion '.($bare ? 'flex' : '')">
+<x-ui.table.dropdown :width="224" :label="__('zygma-tables::table.group.label')" :class="'zygma-table-accion '.($bare ? 'flex' : '')">
     <x-slot:trigger>
         <button
             type="button"
@@ -35,15 +35,16 @@
                 ? '{{ $bare ? 'bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400' : 'border-primary-500 bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400' }}'
                 : '{{ $bare ? 'text-content-muted hover:bg-panel-alt hover:text-content' : 'border-line bg-panel text-content-muted hover:bg-panel-alt hover:text-content' }}'"
             @class([
-                'relative cursor-pointer items-center gap-1.5 text-sm transition-colors',
-                'flex h-full shrink-0 border-r border-line px-3.5' => $bare,
-                'inline-flex rounded-lg border' => ! $bare,
-                'px-3 py-1' => ! $bare && $dense,
-                'px-3 py-2' => ! $bare && ! $dense,
+                'relative cursor-pointer items-center gap-1.5 transition-colors',
+                'flex h-full shrink-0 border-r border-line px-3.5 text-sm' => $bare,
+                'inline-flex border' => ! $bare,
+                // Botón delgado (LDT-58): 32px, y 28px en la piel densa.
+                'h-7 rounded-md px-2 text-[13px]' => ! $bare && $dense,
+                'h-8 rounded-lg px-2.5 text-sm' => ! $bare && ! $dense,
             ])
         >
             <x-ui.table.hint :text="__('zygma-tables::table.group.hint')" />
-            @svg('lucide-group', 'size-4')
+            @svg('lucide-group', $bare ? 'size-4' : 'size-3.5 stroke-[1.5]')
             <span class="zygma-table-rotulo-boton">{{ __('zygma-tables::table.group.label') }}</span>
             {{-- Con agrupamiento puesto, el disparador dice POR QUÉ y no solo
                  que lo hay: es la diferencia entre saber qué estás viendo y

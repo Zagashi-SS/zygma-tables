@@ -13,6 +13,12 @@ return [
         'select' => 'Seleccionar el grupo :group',
         'count' => '{1} :count fila|[2,*] :count filas',
     ],
+    'chips' => [
+        'range' => ':min – :max',
+        'from' => 'desde :min',
+        'to' => 'hasta :max',
+    ],
+
     'actions' => [
         'edit' => 'Editar',
         'delete' => 'Eliminar',
@@ -54,6 +60,16 @@ return [
         'narrowed' => ':count columna|:count columnas',
     ],
     'pin' => 'Fijar',
+    // Las filas hijas (LDT-55). El rótulo lleva la identidad de la fila
+    // para que veinte filas no den veinte «Desplegar» iguales.
+    'toggle_children' => 'Desplegar las filas de :row',
+    'no_children' => 'No tiene filas que desplegar.',
+    'children' => 'Desplegar filas',
+
+    // La edición en línea (LDT-69): la fila se borró o salió del alcance
+    // entre pintar la celda y confirmarla.
+    'cell_row_gone' => 'Esta fila ya no está en la tabla. Recarga para ver los datos de ahora.',
+
     'unpin_row' => 'Soltar',
     'unpin' => 'Soltar',
     'search' => 'Buscar...',
@@ -102,4 +118,39 @@ return [
     'clear_one' => 'Quitar el filtro :filter',
     'clear' => 'Limpiar filtros',
     'showing' => 'Mostrando',
+    // El rail de facetas: los valores de un filtro con su cuenta.
+    // Los dos extremos de un filtro de rango.
+    'range' => [
+        'min' => 'Mín',
+        'max' => 'Máx',
+        'min_of' => 'Desde, en :filter',
+        'max_of' => 'Hasta, en :filter',
+    ],
+    'facets' => [
+        'all' => 'Todos',
+        'collapse' => 'Plegar los filtros',
+        'expand' => 'Desplegar los filtros',
+        'on' => ':count filtro puesto|:count filtros puestos',
+        'toggle' => 'Plegar o desplegar :facet',
+    ],
+
+    // Lo que el editor de una celda no deja escribir (LDT-89).
+    'editor' => [
+        'max_digits' => 'Máximo :n dígitos',
+        'max_chars' => 'Máximo :n caracteres',
+        'digits_only' => 'Solo dígitos',
+        // Copiar y pegar una celda como texto (LDT-113). Sin artículo: el
+        // motor no sabe si la columna es «un banco» o «una categoría».
+        'yes' => 'Sí',
+        'no' => 'No',
+        'paste_no_option' => '“:value” no está entre las opciones de :column.',
+        'paste_not_boolean' => '“:value” no es Sí ni No.',
+        // Las filas de un bloque pegado que no cupieron (LDT-118). Con dos
+        // puntos y la cifra al final, para no tener que elegir singular o plural.
+        'paste_rows_left' => 'Filas que no cupieron: :n',
+    ],
+
+    // Cómo se lee una fecha editable cuando no se edita (LDT-99), en el
+    // formato de `date()`. El editor recibe siempre ISO.
+    'date_format' => 'd/m/Y',
 ];

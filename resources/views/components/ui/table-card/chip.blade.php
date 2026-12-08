@@ -23,7 +23,9 @@
         type="button"
         {{ $attributes }}
         class="cursor-pointer rounded p-0.5 text-content-subtle transition-colors hover:bg-panel hover:text-content"
-        aria-label="{{ __('zygma-tables::table.clear') }} {{ $label }}"
+        {{-- «Quitar el filtro X» y no «Limpiar filtros X», que suena a quitarlos
+             todos: es la misma frase que la ✕ de `filter-select` (LDT-115). --}}
+        aria-label="{{ __('zygma-tables::table.clear_one', ['filter' => $label]) }}"
     >
         @svg('lucide-x', 'size-3')
     </button>

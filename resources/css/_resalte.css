@@ -1,0 +1,63 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Una fila que se señala al llegar.
+ *
+ * Sirve para cuando se entra a la tabla desde fuera —un aviso, un enlace, un
+ * «acabas de crear esto»— y hay que decir CUÁL de todas es. Es un gesto de
+ * llegada y no un estado: late y se apaga.
+ *
+ * Por qué se apaga: si el resalte se quedara, en la segunda visita seguiría
+ * gritando sobre una fila que ya no tiene nada de particular, y el usuario
+ * aprendería a ignorarlo. Dos latidos bastan para que el ojo la encuentre.
+ *
+ * El color va en las celdas y no en el `<tr>`: con `border-collapse` el fondo
+ * de la fila queda por debajo del de sus celdas, y como el motor ya pinta fondo
+ * en cada `<td>` —lo necesitan las columnas fijadas, que heredan— el resalte
+ * puesto en la fila no se vería nunca.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+@keyframes zygma-table-resalte {
+    0% {
+        background-color: transparent;
+    }
+
+    25% {
+        background-color: var(--ui-primary-soft, color-mix(in oklab, var(--ui-primary, #f97316) 18%, transparent));
+    }
+
+    100% {
+        background-color: transparent;
+    }
+}
+
+.zygma-table-fila-resaltada > td {
+    animation: zygma-table-resalte 1.3s ease-out 2;
+}
+
+/*
+ * Sin movimiento, el mismo mensaje en estático.
+ *
+ * No se apaga solo, y es correcto: quien pide que no haya animación no puede
+ * enterarse de algo que late. Se queda teñida mientras dure la visita, que es
+ * lo que el parámetro de la URL ya acota.
+ */
+@media (prefers-reduced-motion: reduce) {
+    .zygma-table-fila-resaltada > td {
+        animation: none;
+        background-color: var(--ui-primary-soft, color-mix(in oklab, var(--ui-primary, #f97316) 12%, transparent));
+    }
+}
+
+/*
+ * La fila que abre algo al pulsarla lo dice al pasar por encima (LDT-57).
+ *
+ * Va en la fila y no en las celdas: las fijadas heredan su fondo con
+ * `background-color: inherit`, así que solo pintando la fila se tiñen todas
+ * juntas. Es opaco para que lo que pasa bajo una columna fija no se vea.
+ * `!important` porque una piel puede pintar las filas rayadas con una regla
+ * más específica, y el hover tiene que ganarle a cualquier rayado.
+ */
+tr.zygma-table-fila-clicable:hover {
+    background-color: var(--ui-panel-alt) !important;
+}

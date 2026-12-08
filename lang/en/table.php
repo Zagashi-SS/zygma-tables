@@ -13,6 +13,12 @@ return [
         'select' => 'Select the :group group',
         'count' => '{1} :count row|[2,*] :count rows',
     ],
+    'chips' => [
+        'range' => ':min – :max',
+        'from' => 'from :min',
+        'to' => 'up to :max',
+    ],
+
     'actions' => [
         'edit' => 'Edit',
         'delete' => 'Delete',
@@ -49,6 +55,13 @@ return [
         'narrowed' => ':count column|:count columns',
     ],
     'pin' => 'Pin',
+    // Las filas hijas (LDT-55). El rótulo lleva la identidad de la fila
+    // para que veinte filas no den veinte «Desplegar» iguales.
+    'toggle_children' => 'Expand the rows for :row',
+    'no_children' => 'Nothing to expand here.',
+    'children' => 'Expand rows',
+
+    'cell_row_gone' => 'This row is no longer in the table. Reload to see the current data.',
     'unpin_row' => 'Unpin',
     'unpin' => 'Unpin',
     'search' => 'Search...',
@@ -97,4 +110,32 @@ return [
     'clear_one' => 'Clear the :filter filter',
     'clear' => 'Clear filters',
     'showing' => 'Showing',
+    // El rail de facetas: los valores de un filtro con su cuenta.
+    // Los dos extremos de un filtro de rango.
+    'range' => [
+        'min' => 'Min',
+        'max' => 'Max',
+        'min_of' => 'From, in :filter',
+        'max_of' => 'To, in :filter',
+    ],
+    'facets' => [
+        'all' => 'All',
+        'collapse' => 'Collapse filters',
+        'expand' => 'Expand filters',
+        'on' => ':count filter on|:count filters on',
+        'toggle' => 'Collapse or expand :facet',
+    ],
+
+    'editor' => [
+        'max_digits' => 'Up to :n digits',
+        'max_chars' => 'Up to :n characters',
+        'digits_only' => 'Digits only',
+        'yes' => 'Yes',
+        'no' => 'No',
+        'paste_no_option' => '“:value” is not one of the options for :column.',
+        'paste_not_boolean' => '“:value” is not Yes or No.',
+        'paste_rows_left' => 'Rows that did not fit: :n',
+    ],
+
+    'date_format' => 'Y-m-d',
 ];

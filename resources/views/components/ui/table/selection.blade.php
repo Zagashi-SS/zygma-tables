@@ -39,7 +39,13 @@
     'reserveCount' => true,
 ])
 
-@php $etiqueta = trans_choice('zygma-tables::table.selected', $count, ['count' => number_format($count)]); @endphp
+@php
+    $etiqueta = trans_choice('zygma-tables::table.selected', $count, ['count' => number_format($count)]);
+
+    // Sin acciones no hay menú: «Masivas» abría una lista vacía. El conteo
+    // cierra entonces el grupo y se lleva el redondeo de la derecha.
+    $hayAcciones = $slot->isNotEmpty() || (isset($export) && $export->isNotEmpty());
+@endphp
 
 {{-- Sólo la cifra, no «12 filas seleccionadas»: el texto entero mide 128px y en
      la barra estándar sólo sobran 55, así que al marcar la primera fila la barra
@@ -77,27 +83,30 @@
             title="{{ $etiqueta }}"
             @class([
                 'flex shrink-0 items-center justify-center border-y border-l border-line bg-panel',
-                'size-[38px]' => ! $dense,
-                'h-[30px] w-8' => $dense,
+                'rounded-r-lg border-r' => ! $hayAcciones,
+                'size-8' => ! $dense,
+                'h-7 w-8' => $dense,
             ])
         >
             <span class="sr-only">{{ $etiqueta }}</span>
 
             @if ($count > 0)
                 {{-- `primary-500` y no la pareja 600/400 de siempre: ése es el naranja de
-                     marca, el mismo que el paginador usa para la página actual. La
+                     marca, el del tinte de la página actual en el paginador. La
                      variante oscura de esa pareja es un tostado, y la cifra dejaba de
                      leerse como «hay algo elegido». --}}
                 <span aria-hidden="true" class="text-xs font-semibold tabular-nums text-primary-500">{{ number_format($count) }}</span>
             @else
-                @svg('lucide-square-dashed', 'size-4 text-content-subtle', ['aria-hidden' => 'true'])
+                @svg('lucide-square-dashed', 'size-3.5 stroke-[1.5] text-content-subtle', ['aria-hidden' => 'true'])
             @endif
         </p>
     @endunless
 
-    <x-ui.table.bulk :count="$count" :dense="$dense" :bare="$bare">
-        <x-slot:export>{{ $export ?? '' }}</x-slot:export>
+    @if ($hayAcciones)
+        <x-ui.table.bulk :count="$count" :dense="$dense" :bare="$bare">
+            <x-slot:export>{{ $export ?? '' }}</x-slot:export>
 
-        {{ $slot }}
-    </x-ui.table.bulk>
+            {{ $slot }}
+        </x-ui.table.bulk>
+    @endif
 </div>

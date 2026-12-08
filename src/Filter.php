@@ -38,13 +38,31 @@ final class Filter
     /** 'select', 'toggle' o `null` cuando el filtro no describe su control. */
     private ?string $control = null;
 
-    /** @var array<array-key, string>|Closure|null */
+    /** @var array<array-key, mixed>|Closure|null el mapa `valor => rótulo` o la lista de zygma-ui; ver `labels()` */
     private array|Closure|null $options = null;
 
     /** Lo resuelto del closure, para no consultar dos veces en el mismo render. */
     private ?array $resolved = null;
 
     private string $placeholder = '';
+
+    /**
+     * Si este filtro es LA faceta de la tabla, y por qué columna se cuenta.
+     *
+     * Una faceta es un filtro que además enseña cuántas filas hay detrás de
+     * cada valor antes de elegirlo — la diferencia entre «filtrar por marca» y
+     * «ver que de Nu hay 14 y de BBVA 3». Sólo puede haberla una: el rail que
+     * la pinta es una columna de la pantalla, no una lista de listas.
+     */
+    private bool $faceta = false;
+
+    private ?string $claveDeFaceta = null;
+
+    /** Lo que acota un rango —«kg», «$»—, pintado dentro del campo. */
+    private string $unidad = '';
+
+    /** El salto de los campos de un rango. `null` deja el del navegador. */
+    private float|int|string|null $paso = null;
 
     private function __construct(
         public readonly string $label,
@@ -79,7 +97,12 @@ final class Filter
      * nunca abren el panel. Con un closure se ejecuta cuando alguien pregunta
      * por las opciones, que es al pintar el control.
      *
-     * @param  array<array-key, string>|Closure  $options
+     * Valen dos formas: el mapa `valor => rótulo` de siempre, o la lista de
+     * zygma-ui, `[['value' => …, 'label' => …]]`, con grupos
+     * `['label' => …, 'options' => [...]]` (LDT-114). Llegan al control tal
+     * como se declararon, con sus iconos y sus grupos.
+     *
+     * @param  array<array-key, mixed>|Closure  $options
      */
     public function select(array|Closure $options, string $placeholder = ''): self
     {
@@ -97,6 +120,67 @@ final class Filter
      * vacío: un select con «Cualquiera» tiene tres estados y un interruptor
      * dos, así que apagarlo es dejar de filtrar y no filtrar por lo contrario.
      */
+    /**
+     * Marca este filtro como la faceta de la tabla.
+     *
+     * `$clave` es la columna de base de datos por la que se AGRUPA para contar,
+     * y por defecto es el índice del filtro. Se pide aparte porque las dos cosas
+     * coinciden sólo en el caso fácil: `Filter::make('Categoría', 'category')`
+     * puede acotar por `category_id` mientras lo que se enseña sale de
+     * `category.name`, y agrupar por el índice contaría por una columna que no
+     * existe. Cuando difieren, el fallo es un error de SQL en tiempo de
+     * ejecución, así que vale la pena escribirlo.
+     */
+    public function faceta(?string $clave = null): self
+    {
+        $this->faceta = true;
+        $this->claveDeFaceta = $clave;
+
+        return $this;
+    }
+
+    public function esFaceta(): bool
+    {
+        return $this->faceta;
+    }
+
+    /** La columna por la que se cuenta. */
+    public function claveDeFaceta(): string
+    {
+        return $this->claveDeFaceta ?? $this->index;
+    }
+
+    /**
+     * Un rango de dos extremos: `['min' => …, 'max' => …]`.
+     *
+     * Es el tercer control que el filtro sabe DESCRIBIR, y no una subclase con
+     * su vista —la misma decisión de LDT-40—. El closure recibe el array ya
+     * comprobado no vacío, pero **cada extremo puede faltar por separado**: «de
+     * 100 en adelante» y «hasta 500» son medias respuestas legítimas, y la más
+     * usada de las dos.
+     *
+     * `$unidad` se pinta dentro del campo —«kg», «$»— porque un rango sin unidad
+     * obliga a adivinar qué se está acotando.
+     */
+    public function range(string $unidad = '', float|int|string|null $paso = null): self
+    {
+        $this->control = 'range';
+        $this->unidad = $unidad;
+        $this->paso = $paso;
+
+        return $this;
+    }
+
+    public function unidad(): string
+    {
+        return $this->unidad;
+    }
+
+    public function paso(): float|int|string|null
+    {
+        return $this->paso;
+    }
+
     public function toggle(): self
     {
         $this->control = 'toggle';
@@ -111,9 +195,9 @@ final class Filter
     }
 
     /**
-     * Las opciones, resueltas una sola vez por instancia.
+     * Las opciones tal como se declararon, resueltas una sola vez por instancia.
      *
-     * @return array<array-key, string>
+     * @return array<array-key, mixed>
      */
     public function options(): array
     {
@@ -126,6 +210,38 @@ final class Filter
             : ($this->options ?? []);
 
         return $this->resolved = $options;
+    }
+
+    /**
+     * Las opciones como `valor => rótulo`, en cualquiera de las dos formas que
+     * acepta `select()` (LDT-114).
+     *
+     * La chapa sólo necesita el rótulo de un valor, y el control por defecto
+     * no pinta grupos ni iconos. Sin esto, una tabla que declaraba la lista de
+     * zygma-ui enseñaba el uuid en la chapa en vez del nombre.
+     *
+     * Los grupos llegan a un solo nivel, que es lo que pinta `x-zygma-select`.
+     *
+     * @param  array<array-key, mixed>  $options
+     * @return array<array-key, string>
+     */
+    public static function labels(array $options): array
+    {
+        $rotulos = [];
+
+        foreach ($options as $clave => $opcion) {
+            if (! is_array($opcion)) {
+                $rotulos[$clave] = $opcion;
+
+                continue;
+            }
+
+            foreach ($opcion['options'] ?? [$opcion] as $una) {
+                $rotulos[$una['value']] = $una['label'];
+            }
+        }
+
+        return $rotulos;
     }
 
     /** El rótulo del «sin filtrar» del desplegable. */
@@ -150,7 +266,29 @@ final class Filter
      */
     public static function isEmpty(mixed $value): bool
     {
-        return $value === null || $value === '' || $value === [];
+        if ($value === null || $value === '' || $value === []) {
+            return true;
+        }
+
+        // Un rango llega como `['min' => …, 'max' => …]`, y con los dos extremos
+        // sin poner NO es `[]` — es un array con dos cadenas vacías dentro. Sin
+        // esto se aplicaría igual y el closure tendría que defenderse, que es
+        // justo el `if` repetido que este método existe para quitar.
+        //
+        // Recursivo a propósito: vale para un rango, para un multiselect vacío
+        // y para cualquier forma compuesta que venga después. Y el cero NO es
+        // vacío: es un extremo de rango legítimo.
+        if (is_array($value)) {
+            foreach ($value as $parte) {
+                if (! self::isEmpty($parte)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     /**

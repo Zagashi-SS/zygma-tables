@@ -29,9 +29,9 @@
                     type="search"
                     placeholder="{{ __('zygma-tables::table.search') }}"
                     @class([
-                        'w-full border border-line bg-panel py-1 pl-9 pr-3 text-sm text-content placeholder-content-subtle transition-colors hover:border-primary-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500',
-                        'rounded-lg' => ! $conAmbito,
-                        'rounded-l-lg border-r-0' => $conAmbito,
+                        'h-7 w-full border border-line bg-panel pl-9 pr-3 text-[13px] text-content placeholder-content-subtle transition-colors hover:border-primary-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500',
+                        'rounded-md' => ! $conAmbito,
+                        'rounded-l-md border-r-0' => $conAmbito,
                     ])
                 />
             </div>
@@ -49,9 +49,9 @@
             :class="showFilters || @js($active > 0)
                 ? 'border-primary-500 bg-primary-50 text-primary-600 dark:bg-primary-950 dark:text-primary-400'
                 : 'border-line bg-panel text-content-muted hover:bg-panel-alt hover:text-content'"
-            class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1 text-sm transition-colors"
+            class="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-[13px] transition-colors"
         >
-            @svg('lucide-sliders-horizontal', 'size-3.5')
+            @svg('lucide-sliders-horizontal', 'size-3.5 stroke-[1.5]')
             {{ __('zygma-tables::table.filters') }}
             @if ($active)
                 <span class="flex size-1.5 rounded-full bg-primary-500"></span>

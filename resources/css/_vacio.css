@@ -1,0 +1,28 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * El estado vacío, centrado en lo que se ve y no en lo que mide la tabla.
+ *
+ * Medido en `/productos-card-facetas` con el buscador en «zzzzzz»: la caja del
+ * scroll llenaba la card —540px— pero la tabla medía 392, que es lo que suman
+ * su cabecera y la celda del vacío. El bloque quedaba centrado dentro de esos
+ * 392, con 149px de card vacía debajo: en medio de la tabla, sí, pero arriba de
+ * lo que el ojo entiende por zona de datos.
+ *
+ * Con la tabla estirada a su caja, la celda —que ya es `vertical-align: middle`
+ * por venir de `<td>`— centra el bloque en todo el alto disponible. No hace
+ * falta tocar nada más.
+ *
+ * **Sólo cuando no hay filas.** Estirar una tabla con filas repartiría el
+ * sobrante entre ellas, y una tabla de tres filas con 60px de alto cada una es
+ * justo lo que las tablas de esta casa no hacen.
+ *
+ * El gancho es la clase que el componente del vacío se pone a sí mismo, y no la
+ * forma del HTML —`td[colspan]` o contar `tr`—: el pie de totales también lleva
+ * colspan, y ese selector habría estirado la tabla en cuanto alguien declarase
+ * totales sobre una consulta vacía.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+.zygma-table-caja table:has(.zygma-table-vacio) {
+  height: 100%;
+}

@@ -1,0 +1,40 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Las columnas que pinta la vista antes de las declaradas: la casilla y el
+ * chevrón.
+ *
+ * Miden lo que miden sus controles (16px la casilla, 24 el chevrón) más un
+ * aire de 8px, y la primera columna de datos arranca a 8px de ellas en vez de
+ * los 16 de cualquier otra. Con los 16 de siempre, casilla, chevrón y nombre
+ * quedaban separados 16 y 20px: tres piezas de una misma fila leídas como
+ * tres columnas.
+ *
+ * La casilla va centrada en su celda y el chevrón pegado a la izquierda de
+ * la suya. Con `table-layout: fixed` y todas las columnas con ancho, el
+ * espacio que sobra en una pantalla ancha se reparte en proporción a cada
+ * ancho, también a estas dos: con la casilla a la izquierda y el chevrón
+ * centrado, todo lo que crecían caía entre los dos (a 1920px, 29px contra 16
+ * del nombre). Así los dos huecos crecen casi igual.
+ *
+ * Por selector de hermano y no por clase en la celda: cuál es la primera
+ * columna visible lo decide el usuario al esconder columnas, y la vista
+ * tendría que averiguarlo en cada uno de los bucles que pintan una fila.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+:is([data-seleccion], [data-despliegue]) + :is(td, th):not([data-despliegue]) {
+  padding-left: 0.5rem;
+}
+
+/*
+ * Una fila marcada lleva una barra del color de marca en su borde izquierdo,
+ * sin relleno: la casilla ya dice que está marcada, y la barra solo ayuda a
+ * seguirla al desplazar. La llevan también sus hijas marcadas, así que el
+ * bloque de una fila desplegada se lee de una pieza.
+ *
+ * En sombra interior y no en borde: un `border-left` ensancharía la celda y
+ * descuadraría la columna contra las filas sin marcar.
+ */
+tr[data-marcada] > td:first-child {
+  box-shadow: inset 2px 0 0 var(--color-primary-500);
+}

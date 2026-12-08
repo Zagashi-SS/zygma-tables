@@ -10,14 +10,20 @@
     de la barra hay contenedores con `overflow`, y un desplegable absoluto se
     corta contra ellos (regla de la casa).
 
-    La elevación es la sombra, no un borde: un filete de 1px bajo una sombra
-    ancha es la «tarjeta fantasma». En oscuro la sombra no se ve contra el
-    fondo, así que ahí —y sólo ahí— entra el filete a marcar el canto.
+    El panel se viste como los paneles flotantes de zygma-ui: la sombra del
+    diálogo y el cristal, por un contrato de clase (LDT-121, con DUI-51).
+    Lleva `zygma-dialog-chrome` además de `bg-panel`. La app que importa
+    `zygma-dialog.css` pinta el cristal, porque esa hoja va sin capa y gana a la
+    utilidad; la que no la importa se queda con `bg-panel`. El motor no
+    depende de zygma-ui ni lee sus tokens: sólo nombra la clase.
 --}}
 @props([
     // En píxeles, no en clase: el panel vive teletransportado y hay que saber
     // su ancho para colocarlo antes de pintarlo.
     'width' => 224,
+    // El nombre del menú para el lector de pantalla: sin él, un `role="menu"`
+    // se anuncia sólo como «menú» (LDT-121).
+    'label' => null,
 ])
 
 <div
@@ -83,12 +89,17 @@
 >
     {{ $trigger }}
 
-    <template x-teleport="#app-root">
+    {{-- A `#app-root`, el contenedor que lleva `.dark` en las apps del
+         boilerplate: en `body` el panel perdería el modo oscuro. Una app sin
+         ese contenedor lo pone en la clase de `<html>`, y ahí `body` sirve; el
+         `:has()` elige el que exista, sin configurar nada (LDT-145). --}}
+    <template x-teleport="#app-root, body:not(:has(#app-root))">
         <div
             x-ref="panel"
             x-show="open"
             x-cloak
             role="menu"
+            @if ($label) aria-label="{{ $label }}" @endif
             {{-- Entra desde el lado por el que se abre: bajando si cuelga del
                  botón, subiendo si se voltea. Con una sola dirección, el panel
                  volteado parecía empujado hacia dentro de la pantalla. --}}
@@ -100,7 +111,7 @@
             x-transition:leave-start="opacity-100"
             x-transition:leave-end="opacity-0"
             :style="`top: ${pos.top}px; left: ${pos.left}px; width: {{ $width }}px`"
-            class="fixed z-50 overflow-hidden rounded-xl bg-panel shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35),0_2px_6px_-2px_rgb(0_0_0/0.15)] dark:border dark:border-line"
+            class="zygma-dialog-chrome fixed z-50 overflow-hidden rounded-xl border border-line bg-panel backdrop-blur-md shadow-[0_24px_64px_-16px_rgba(0,0,0,0.45)] dark:shadow-[0_28px_72px_-18px_rgba(0,0,0,0.8)]"
         >
             {{ $slot }}
         </div>

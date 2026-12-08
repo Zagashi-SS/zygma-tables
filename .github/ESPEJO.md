@@ -8,4 +8,4 @@ Las incidencias y los *pull requests* sí se atienden — se portan al fuente a
 mano y vuelven en la publicación siguiente. Si mandas un PR, dilo en la
 descripción para saber que hay que portarlo.
 
-Generado desde 5fcff6a.
+Generado desde ac5a15f.

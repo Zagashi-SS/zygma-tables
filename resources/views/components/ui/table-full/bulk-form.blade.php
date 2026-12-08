@@ -89,7 +89,8 @@
             @class([
                 'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                 'bg-red-600 text-white hover:bg-red-700' => $danger,
-                'bg-primary-500 text-white hover:opacity-90' => ! $danger,
+                // 600 por contraste, como en `ui/table/bulk-form` (LDT-116).
+                'bg-primary-600 text-white hover:bg-primary-700' => ! $danger,
             ])
         >
             {{ $submit }}

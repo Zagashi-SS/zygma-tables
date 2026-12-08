@@ -32,7 +32,7 @@
 
 @php $hay = $count > 0; @endphp
 
-<x-ui.table.dropdown :width="232">
+<x-ui.table.dropdown :width="232" :label="__('zygma-tables::table.bulk')">
     <x-slot:trigger>
         <button
             type="button"
@@ -47,17 +47,19 @@
                     ? ($bare ? 'text-content hover:bg-panel-alt' : 'border-line bg-panel text-content hover:bg-panel-alt')
                     : ($bare ? 'text-content-subtle' : 'border-line bg-panel text-content-subtle') }}'"
             @class([
-                'items-center gap-1.5 text-sm transition-colors',
+                'items-center gap-1.5 transition-colors',
                 'cursor-pointer' => $hay,
                 'cursor-not-allowed' => ! $hay,
-                'flex h-full shrink-0 border-r border-line px-3.5' => $bare,
-                'inline-flex rounded-r-lg border' => ! $bare,
-                'px-3 py-1' => ! $bare && $dense,
-                'px-3 py-2' => ! $bare && ! $dense,
+                'flex h-full shrink-0 border-r border-line px-3.5 text-sm' => $bare,
+                'inline-flex border' => ! $bare,
+                'h-7 rounded-r-md px-2 text-[13px]' => ! $bare && $dense,
+                'h-8 rounded-r-lg px-2.5 text-sm' => ! $bare && ! $dense,
             ])
         >
-            @svg('lucide-list-checks', 'size-4')
-            {{ __('zygma-tables::table.bulk') }}
+            @svg('lucide-list-checks', $bare ? 'size-4' : 'size-3.5 stroke-[1.5]')
+            {{-- En un span para que la barra móvil lo recorte cuando Masivas va
+                 en pareja y no cabe (LDT-123). Es el nombre accesible del botón. --}}
+            <span class="zygma-table-rotulo-boton">{{ __('zygma-tables::table.bulk') }}</span>
 
             @svg('lucide-chevron-down', 'size-3.5 opacity-60 transition-transform', ['x-bind:class' => "open && 'rotate-180'"])
         </button>

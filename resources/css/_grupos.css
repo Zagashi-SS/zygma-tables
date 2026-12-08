@@ -1,0 +1,50 @@
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Los grupos de columnas (LDT-90): la banda sobre los encabezados y la línea
+ * que separa un grupo de lo que lo rodea.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+/* Las pieles pegan cada celda de la cabecera a `top: 0`. Con la banda, la fila
+   de encabezados se encimaba con ella: se pega debajo, a la altura que mide
+   `<x-zygma-table>` en `--zygma-table-banda`. En una piel que no pega la cabecera,
+   `top` no hace nada. */
+thead tr[data-banda] ~ tr th {
+    top: var(--zygma-table-banda, 0px);
+}
+
+/* La línea donde empieza un tramo, de la banda al pie. Más gruesa que la de
+   entre columnas, y con `border-collapse` gana la más gruesa: se impone a la
+   que pinte la piel sin pelearse por el color. */
+.zygma-table-inicio-grupo {
+    border-left: 2px solid var(--ui-line-strong) !important;
+}
+
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Las filas seguidas de un mismo grupo (LDT-104): las cuentas de una persona,
+ * juntas y sin fila de encabezado.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+/* El filete que enmarca un grupo de más de una fila —arriba de su primera y
+   arriba de la que lo sigue—, de borde a borde. Como el de los grupos de
+   columnas: más grueso que el de entre filas, y con `border-collapse` gana. */
+.zygma-table-corte-filas > td {
+    border-top: 2px solid var(--ui-line-strong) !important;
+}
+
+/* La celda combinada de las columnas compartidas (LDT-106): abarca las filas
+   del grupo, centrada en vertical, y con el fondo del panel y no la raya de su
+   primera fila, que la haría parecer de una sola. */
+td[data-cubre] {
+    vertical-align: middle;
+    background-color: var(--ui-panel);
+}
+
+/* En las filas que siguen, la copia de lo compartido es para las fichas, donde
+   no hay `rowspan`: en modo tabla, ni se ve ni se recorre. `_movil.css`, que
+   va después, la vuelve a enseñar como a cualquier otra celda. */
+td[data-copia] {
+    display: none;
+}

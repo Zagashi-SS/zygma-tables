@@ -30,7 +30,7 @@ class ColumnWidthTest extends TestCase
         $header = Column::make('Precio', 'price')->sortable()->cell()->width('8rem')->toHeader();
 
         $this->assertSame(
-            ['index' => 'price', 'label' => 'Precio', 'sortable' => true, 'cell' => true, 'width' => '8rem', 'icon' => null, 'summary' => false, 'align' => 'left', 'hidden' => false, 'resizable' => true, 'pinned' => false],
+            ['index' => 'price', 'label' => 'Precio', 'sortable' => true, 'cell' => true, 'width' => '8rem', 'icon' => null, 'columnGroup' => null, 'summary' => false, 'align' => 'left', 'hidden' => false, 'resizable' => true, 'pinned' => false, 'editable' => null, 'editType' => null, 'editableIf' => null, 'sharedInRowGroup' => false, 'editorContext' => null, 'multiline' => false, 'replace' => false, 'options' => [], 'limits' => ['maxlength' => null, 'inputmode' => null, 'digits' => false], 'openOnArrival' => false],
             $header,
         );
     }
